@@ -143,6 +143,19 @@ button{font-family:inherit;}
 .clock-date{font-size:clamp(1rem,3vw,1.25rem); color:var(--muted); font-weight:400;}
 
 .analog-svg{width:min(58vw,250px); height:min(58vw,250px); display:none;}
+.face-picker button:disabled{opacity:.4; cursor:default;}
+/* klasyczna tarcza: wypełnia cały ekran (mniejszy z wymiarów), data pod spodem */
+.wrap.analog-full{padding:10px; gap:0;}
+.wrap.analog-full .view.active{gap:6px;}
+.wrap.analog-full .analog-svg{
+  width:min(100vw - 20px, 100vh - 66px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  height:auto; aspect-ratio:1/1;
+}
+@supports (height:100dvh){
+  .wrap.analog-full .analog-svg{
+    width:min(100vw - 20px, 100dvh - 66px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  }
+}
 .clock-face[data-face="analog-classic"] .clock-time{display:none;}
 .clock-face[data-face="analog-classic"] .analog-svg{display:block;}
 .af-ring{fill:none; stroke:var(--text); stroke-width:2; opacity:.85;}
@@ -216,6 +229,13 @@ button{font-family:inherit;}
     <div class="face-picker" id="facePicker">
       <button data-face="digital-minimal" class="active">Cyfry</button>
       <button data-face="analog-classic">Klasyczny</button>
+    </div>
+  </div>
+  <div class="settings-group" id="secondGroup" style="display:none">
+    <span class="settings-label">Wskazówka sekund</span>
+    <div class="face-picker" id="secondPicker">
+      <button data-mode="tick" class="active">Skokowa</button>
+      <button data-mode="smooth">Płynna</button>
     </div>
   </div>
   <div class="settings-row"><label for="bgColorInput">Kolor tła</label><input type="color" id="bgColorInput"></div>
@@ -431,17 +451,47 @@ navBtns.forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById(btn.dataset.view).classList.add('active');
-  faceGroup.style.display = btn.dataset.view === 'clock' ? 'flex' : 'none';
+  refreshLayout();
 }));
 
 /* --- tarcze zegara --- */
 const clockFaceEl = document.getElementById('clockFace');
-const faceBtns = document.querySelectorAll('.face-picker button');
+const wrapEl = document.querySelector('.wrap');
+const secondGroup = document.getElementById('secondGroup');
+const afHourEl = document.getElementById('afHour');
+const afMinuteEl = document.getElementById('afMinute');
+const afSecondEl = document.getElementById('afSecond');
+let smoothSecond = false, analogRAF = null;
+const faceBtns = document.querySelectorAll('#facePicker button');
 const validFaces = ['digital-minimal','analog-classic'];
+
+function analogVisible(){
+  return document.getElementById('clock').classList.contains('active') && clockFaceEl.dataset.face === 'analog-classic';
+}
+function analogFrame(){
+  updateAnalog(new Date());
+  analogRAF = requestAnimationFrame(analogFrame);
+}
+function syncAnalogLoop(){
+  cancelAnimationFrame(analogRAF); analogRAF = null;
+  if(smoothSecond && analogVisible() && document.visibilityState === 'visible') analogFrame();
+  else updateAnalog(new Date());
+}
+function refreshLayout(){
+  const clockActive = document.getElementById('clock').classList.contains('active');
+  const classic = clockFaceEl.dataset.face === 'analog-classic';
+  faceGroup.style.display = clockActive ? 'flex' : 'none';
+  secondGroup.style.display = (clockActive && classic) ? 'flex' : 'none';
+  wrapEl.classList.toggle('analog-full', clockActive && classic);
+  syncAnalogLoop();
+}
+document.addEventListener('visibilitychange', syncAnalogLoop);
+
 function setFace(face){
   clockFaceEl.dataset.face = face;
   faceBtns.forEach(b => b.classList.toggle('active', b.dataset.face === face));
   try{ localStorage.setItem('zegar-face', face); }catch(e){}
+  refreshLayout();
 }
 faceBtns.forEach(b => b.addEventListener('click', () => setFace(b.dataset.face)));
 let savedFace = null;
@@ -474,10 +524,26 @@ function buildAnalogFace(){
 buildAnalogFace();
 function updateAnalog(now){
   const h = now.getHours()%12, m = now.getMinutes(), s = now.getSeconds();
-  document.getElementById('afHour').setAttribute('transform', `rotate(${h*30+m*0.5} 100 100)`);
-  document.getElementById('afMinute').setAttribute('transform', `rotate(${m*6+s*0.1} 100 100)`);
-  document.getElementById('afSecond').setAttribute('transform', `rotate(${s*6} 100 100)`);
+  const sec = smoothSecond ? s + now.getMilliseconds()/1000 : s;
+  afHourEl.setAttribute('transform', `rotate(${h*30+m*0.5} 100 100)`);
+  afMinuteEl.setAttribute('transform', `rotate(${m*6+s*0.1} 100 100)`);
+  afSecondEl.setAttribute('transform', `rotate(${(sec*6).toFixed(2)} 100 100)`);
 }
+
+/* --- wskazówka sekund: skokowa / płynna --- */
+const secondBtns = document.querySelectorAll('#secondPicker button');
+function setSecondMode(mode){
+  if(reduceMotion && mode === 'smooth') mode = 'tick';
+  smoothSecond = mode === 'smooth';
+  secondBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  try{ localStorage.setItem('zegar-second', mode); }catch(e){}
+  syncAnalogLoop();
+}
+secondBtns.forEach(b => b.addEventListener('click', () => setSecondMode(b.dataset.mode)));
+if(reduceMotion) secondBtns.forEach(b => { if(b.dataset.mode === 'smooth') b.disabled = true; });
+let savedSecond = null;
+try{ savedSecond = localStorage.getItem('zegar-second'); }catch(e){}
+setSecondMode(savedSecond === 'smooth' ? 'smooth' : 'tick');
 
 /* --- zegar --- */
 function updateClock(){
