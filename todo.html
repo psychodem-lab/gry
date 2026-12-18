@@ -65,6 +65,10 @@
         #dropOverlay {
             transition: opacity 0.2s ease, visibility 0.2s ease;
         }
+        /* Ciemne pola daty i liczb (okno zadań cyklicznych) */
+        input[type="date"], input[type="number"] {
+            color-scheme: dark;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start py-6 px-3 sm:px-6 lg:py-10 selection:bg-accent selection:text-black">
@@ -83,52 +87,26 @@
     <!-- Main Container -->
     <div class="w-full max-w-2xl space-y-5">
 
-        <!-- Top Toolbar: JSON Controls -->
-        <header class="bg-bgCard border border-borderSubtle rounded-2xl p-3 sm:p-4 shadow-lg">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center text-accent">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                    </div>
-                    <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">Kalendarz Zadań</h1>
+        <!-- Nagłówek: tytuł + ustawienia -->
+        <header class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center text-accent">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
                 </div>
-
-                <!-- Action Buttons -->
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <!-- Hidden file input -->
-                    <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
-
-                    <button onclick="document.getElementById('jsonFileInput').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bgCardHover hover:bg-[#333333] border border-borderSubtle text-xs sm:text-sm font-medium text-gray-200 transition active:scale-95">
-                        <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                        </svg>
-                        <span>Wczytaj JSON</span>
-                    </button>
-
-                    <button onclick="openDriveModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bgCardHover hover:bg-[#333333] border border-borderSubtle text-xs sm:text-sm font-medium text-gray-200 transition active:scale-95">
-                        <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
-                        </svg>
-                        <span class="hidden sm:inline">Z linku / Drive</span>
-                        <span class="sm:hidden">Link</span>
-                    </button>
-
-                    <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bgCardHover hover:bg-[#333333] border border-borderSubtle text-xs sm:text-sm font-medium text-gray-200 transition active:scale-95">
-                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                        </svg>
-                        <span>Pobierz JSON</span>
-                    </button>
-
-                    <button onclick="openFormatModal()" title="Pokaż format JSON" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-bgCardHover hover:bg-[#333333] border border-borderSubtle text-xs sm:text-sm text-gray-400 hover:text-white transition active:scale-95">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </button>
-                </div>
+                <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">Kalendarz Zadań</h1>
             </div>
+
+            <!-- Ukryty input pliku (otwierany z ustawień) -->
+            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
+
+            <button onclick="openSettingsModal()" aria-label="Ustawienia" title="Ustawienia" class="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition active:scale-90">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </button>
         </header>
 
         <!-- Calendar Card (Inspired directly by screenshot) -->
@@ -163,7 +141,7 @@
                 <div class="text-xs font-medium text-gray-500 uppercase py-1">Cz</div>
                 <div class="text-xs font-medium text-gray-500 uppercase py-1">Pt</div>
                 <div class="text-xs font-medium text-gray-500 uppercase py-1">So</div>
-                <div class="text-xs font-medium text-gray-500 uppercase py-1">Nd</div>
+                <div class="text-xs font-medium text-rose-300/60 uppercase py-1">Nd</div>
             </div>
 
             <!-- Calendar Days Grid -->
@@ -185,6 +163,9 @@
                     2 zadania
                 </span>
             </div>
+
+            <!-- Święta wybranego dnia -->
+            <div id="selectedHolidays" class="mb-4 space-y-2 hidden"></div>
 
             <!-- Task List Container -->
             <ul id="taskList" class="space-y-2.5 mb-5">
@@ -210,6 +191,14 @@
                     <span>Dodaj</span>
                 </button>
             </form>
+
+            <!-- Przycisk: zadanie cykliczne -->
+            <button type="button" onclick="openRecurringModal()" class="mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-borderSubtle hover:border-accent/60 hover:bg-accent/5 text-sm font-medium text-gray-300 hover:text-white transition active:scale-[0.99]">
+                <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Dodaj zadanie cykliczne</span>
+            </button>
         </section>
 
         <!-- Footer Info -->
@@ -260,7 +249,7 @@
                 </button>
             </div>
             <p class="text-xs text-gray-400 mb-3">
-                Kluczem jest data w formacie <code class="text-accent">RRRR-MM-DD</code>. Obsługiwane są zarówno obiekty <code class="text-gray-300">{ text, done }</code>, jak i proste ciągi tekstowe.
+                Kluczem jest data w formacie <code class="text-accent">RRRR-MM-DD</code>. Obsługiwane są zarówno obiekty <code class="text-gray-300">{ text, done }</code>, jak i proste ciągi tekstowe. Zadania cykliczne mają dodatkowo opcjonalne pole <code class="text-gray-300">series</code> — wspólny identyfikator serii.
             </p>
             <div class="relative">
                 <pre id="exampleJsonPre" class="bg-[#141414] border border-borderSubtle rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto leading-relaxed">{
@@ -276,6 +265,172 @@
             <div class="flex justify-end gap-2 mt-4">
                 <button onclick="copyExampleJson()" class="px-4 py-2 rounded-xl text-sm font-medium bg-bgCardHover hover:bg-[#333] border border-borderSubtle text-white transition">Kopiuj przykład</button>
                 <button onclick="closeFormatModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-accent hover:bg-accentHover text-black transition">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ustawienia -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-semibold text-white">Ustawienia</h3>
+                <button onclick="closeSettingsModal()" aria-label="Zamknij" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <h4 class="text-xs font-medium text-gray-400 mb-2">Kalendarz</h4>
+            <div class="rounded-xl border border-borderSubtle divide-y divide-borderSubtle overflow-hidden mb-5">
+                    <label class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer hover:bg-white/5 transition">
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Dni wolne od pracy</span>
+                            <span class="block text-xs text-gray-500 mt-0.5 leading-relaxed">Ustawowe dni wolne w Polsce, zaznaczone na czerwono.</span>
+                        </span>
+                        <input type="checkbox" id="optShowOff" class="sr-only peer">
+                        <span class="relative shrink-0 w-10 h-6 rounded-full bg-[#3a3a3a] transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4"></span>
+                    </label>
+                    <label class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer hover:bg-white/5 transition">
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Święta kościelne</span>
+                            <span class="block text-xs text-gray-500 mt-0.5 leading-relaxed">Np. Środa Popielcowa, Wielki Piątek, niedziele Adwentu. Zaznaczone na żółto.</span>
+                        </span>
+                        <input type="checkbox" id="optShowChurch" class="sr-only peer">
+                        <span class="relative shrink-0 w-10 h-6 rounded-full bg-[#3a3a3a] transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4"></span>
+                    </label>
+            </div>
+
+            <h4 class="text-xs font-medium text-gray-400 mb-2">Dane</h4>
+            <div class="rounded-xl border border-borderSubtle divide-y divide-borderSubtle overflow-hidden">
+                    <button onclick="settingsAction('file')" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition">
+                        <svg class="w-4 h-4 shrink-0 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Wczytaj plik JSON</span>
+                            <span class="block text-xs text-gray-500 mt-0.5">Zastąpi zadania w kalendarzu zadaniami z pliku</span>
+                        </span>
+                    </button>
+                    <button onclick="settingsAction('drive')" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition">
+                        <svg class="w-4 h-4 shrink-0 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Wczytaj z linku lub Google Drive</span>
+                            <span class="block text-xs text-gray-500 mt-0.5">Pobierze plik JSON z podanego adresu</span>
+                        </span>
+                    </button>
+                    <button onclick="settingsAction('export')" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition">
+                        <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Pobierz zadania jako JSON</span>
+                            <span class="block text-xs text-gray-500 mt-0.5">Zapisze kopię wszystkich zadań na urządzeniu</span>
+                        </span>
+                    </button>
+                    <button onclick="settingsAction('format')" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition">
+                        <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span class="min-w-0">
+                            <span class="block text-sm text-gray-100">Format pliku JSON</span>
+                            <span class="block text-xs text-gray-500 mt-0.5">Zobacz przykładową strukturę</span>
+                        </span>
+                    </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Zadanie cykliczne -->
+    <div id="recurringModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <form id="recurringForm" novalidate class="bg-bgCard border border-borderSubtle rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-fade-in space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-white">Zadanie cykliczne</h3>
+                <button type="button" onclick="closeRecurringModal()" aria-label="Zamknij" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div>
+                <label for="recText" class="block text-xs font-medium text-gray-400 mb-1.5">Nazwa zadania</label>
+                <input type="text" id="recText" autocomplete="off" placeholder="np. opłacić czynsz" class="w-full bg-[#141414] border border-borderSubtle focus:border-accent rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition">
+            </div>
+
+            <div>
+                <label for="recStart" class="block text-xs font-medium text-gray-400 mb-1.5">Pierwszy termin</label>
+                <input type="date" id="recStart" class="w-full bg-[#141414] border border-borderSubtle focus:border-accent rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition">
+            </div>
+
+            <div>
+                <span class="block text-xs font-medium text-gray-400 mb-1.5">Jak często</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                        <label class="cursor-pointer"><input type="radio" name="recFreq" value="daily" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Codziennie</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="recFreq" value="weekly" class="sr-only peer" checked><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Co tydzień</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="recFreq" value="monthly" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Co miesiąc</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="recFreq" value="yearly" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Co rok</span></label>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-sm text-gray-300">
+                <span>Powtarzaj co</span>
+                <input type="number" id="recInterval" min="1" step="1" value="1" inputmode="numeric" class="w-20 text-center bg-[#141414] border border-borderSubtle focus:border-accent rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition">
+                <span id="recUnitLabel" class="text-gray-100">tydzień</span>
+            </div>
+
+            <div id="recWeekdaysWrap">
+                <span class="block text-xs font-medium text-gray-400 mb-1.5">W dni tygodnia</span>
+                <div class="grid grid-cols-7 gap-1.5">
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="0" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Pn</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="1" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Wt</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="2" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Śr</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="3" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Cz</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="4" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Pt</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="5" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">So</span></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="recWeekday" value="6" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Nd</span></label>
+                </div>
+            </div>
+
+            <div>
+                <span class="block text-xs font-medium text-gray-400 mb-1.5">Koniec powtarzania</span>
+                <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+                        <label class="cursor-pointer"><input type="radio" name="recEnd" value="count" class="sr-only peer" checked><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Liczba zadań</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="recEnd" value="date" class="sr-only peer"><span class="block text-center text-xs sm:text-sm font-medium py-2 rounded-xl border border-borderSubtle bg-[#141414] text-gray-300 hover:bg-white/5 transition peer-checked:bg-accent peer-checked:border-accent peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">Do dnia</span></label>
+                </div>
+                <div id="recEndCountWrap" class="flex items-center gap-2 text-sm text-gray-300">
+                    <span>Łącznie zadań:</span>
+                    <input type="number" id="recCount" min="1" step="1" value="52" inputmode="numeric" class="w-24 text-center bg-[#141414] border border-borderSubtle focus:border-accent rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition">
+                </div>
+                <div id="recEndDateWrap" class="flex items-center gap-2 text-sm text-gray-300 hidden">
+                    <span>Ostatni dzień:</span>
+                    <input type="date" id="recEndDate" class="flex-1 bg-[#141414] border border-borderSubtle focus:border-accent rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition">
+                </div>
+            </div>
+
+            <div id="recPreview" class="rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed bg-accent/10 border-accent/20 text-accent/90"></div>
+
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeRecurringModal()" class="px-4 py-2 rounded-xl text-sm text-gray-300 hover:bg-white/5 transition">Anuluj</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-accent hover:bg-accentHover text-black transition active:scale-95">Dodaj zadania</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal: Usuwanie zadania z serii -->
+    <div id="seriesModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-fade-in">
+            <h3 class="text-lg font-semibold text-white mb-1.5">Usuń zadanie cykliczne</h3>
+            <p class="text-sm text-gray-400 mb-5 leading-relaxed">
+                <span id="seriesModalTask" class="text-gray-200"></span> należy do serii powtarzających się zadań. Co usunąć?
+            </p>
+            <div class="flex flex-col gap-2">
+                <button onclick="confirmSeriesDelete('one')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-bgCardHover hover:bg-[#333] border border-borderSubtle text-white transition active:scale-[0.99]">Tylko to zadanie</button>
+                <button onclick="confirmSeriesDelete('following')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-bgCardHover hover:bg-[#333] border border-borderSubtle text-white transition active:scale-[0.99]">To i wszystkie następne</button>
+                <button onclick="confirmSeriesDelete('all')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition active:scale-[0.99]">Całą serię</button>
+                <button onclick="closeSeriesModal()" class="px-4 py-2 rounded-xl text-sm text-gray-300 hover:bg-white/5 transition">Anuluj</button>
             </div>
         </div>
     </div>
@@ -328,6 +483,8 @@
             renderCalendar();
             renderTasks();
             setupEventListeners();
+            setupRecurringListeners();
+            setupSettingsListeners();
         });
 
         function setupEventListeners() {
@@ -420,11 +577,13 @@
                     if (typeof item === 'string') {
                         return { id: Date.now() + idx + Math.random(), text: item, done: false };
                     } else if (item && typeof item === 'object') {
-                        return {
+                        const task = {
                             id: item.id || (Date.now() + idx + Math.random()),
                             text: String(item.text || ''),
                             done: Boolean(item.done)
                         };
+                        if (typeof item.series === 'string' && item.series) task.series = item.series;
+                        return task;
                     }
                     return null;
                 }).filter(Boolean);
@@ -442,6 +601,180 @@
         function formatDatePolish(dateKey) {
             const [y, m, d] = dateKey.split('-').map(Number);
             return `${d} ${MONTHS_PL_GENITIVE[m - 1]} ${y}`;
+        }
+
+        // --- Dni wolne i święta (Polska) ---
+        const SETTINGS_KEY = 'kalendarz_zadan_settings_v1';
+        let settings = loadSettings();
+
+        function loadSettings() {
+            const defaults = { showOff: true, showChurch: true };
+            try {
+                const raw = localStorage.getItem(SETTINGS_KEY);
+                if (raw) return { ...defaults, ...JSON.parse(raw) };
+            } catch (err) {
+                console.warn('Błąd odczytu ustawień:', err);
+            }
+            return defaults;
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (err) {
+                console.warn('Błąd zapisu ustawień:', err);
+            }
+        }
+
+        // Niedziela Wielkanocna (kalendarz gregoriański, algorytm Meeusa/Jonesa/Butchera)
+        function easterSunday(year) {
+            const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+            const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4), k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+
+        const holidayCache = {};
+
+        // Zwraca { 'RRRR-MM-DD': [{ name, off, church }] } dla danego roku
+        function getHolidaysForYear(year) {
+            if (holidayCache[year]) return holidayCache[year];
+            const map = {};
+            const keyOf = (dt) => formatDateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+            const add = (dt, name, off, church) => {
+                const key = keyOf(dt);
+                (map[key] = map[key] || []).push({ name, off, church });
+            };
+            const fixed = (m, d) => new Date(year, m - 1, d);
+            const easter = easterSunday(year);
+            const fromEaster = (n) => new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + n);
+
+            // Święta stałe
+            add(fixed(1, 1), 'Nowy Rok', true, false);
+            add(fixed(1, 6), 'Trzech Króli (Objawienie Pańskie)', year >= 2011, true);
+            add(fixed(2, 2), 'Ofiarowanie Pańskie (Matki Bożej Gromnicznej)', false, true);
+
+            // Zwiastowanie Pańskie: przenoszone, gdy 25 marca wypada w Wielkim Tygodniu,
+            // w oktawie Wielkanocy lub w niedzielę Wielkiego Postu
+            let annunciation = fixed(3, 25);
+            const diff = Math.round((annunciation - easter) / 86400000);
+            if (diff >= -7 && diff <= 7) annunciation = fromEaster(8);
+            else if (annunciation.getDay() === 0) annunciation = fixed(3, 26);
+            add(annunciation, 'Zwiastowanie Pańskie', false, true);
+
+            add(fixed(5, 1), 'Święto Pracy', true, false);
+            add(fixed(5, 3), 'Święto Konstytucji 3 Maja, NMP Królowej Polski', true, true);
+            add(fixed(6, 29), 'Świętych Apostołów Piotra i Pawła', false, true);
+            add(fixed(8, 15), 'Wniebowzięcie NMP, Święto Wojska Polskiego', true, true);
+            add(fixed(8, 26), 'Matki Bożej Częstochowskiej', false, true);
+            add(fixed(9, 8), 'Narodzenie Najświętszej Maryi Panny', false, true);
+            add(fixed(11, 1), 'Wszystkich Świętych', true, true);
+            add(fixed(11, 2), 'Dzień Zaduszny', false, true);
+            add(fixed(11, 11), 'Narodowe Święto Niepodległości', true, false);
+            add(fixed(12, 8).getDay() === 0 ? fixed(12, 9) : fixed(12, 8), 'Niepokalane Poczęcie NMP', false, true);
+            add(fixed(12, 24), 'Wigilia Bożego Narodzenia', year >= 2025, true);
+            add(fixed(12, 25), 'Boże Narodzenie', true, true);
+            add(fixed(12, 26), 'Drugi dzień Bożego Narodzenia (św. Szczepana)', true, true);
+
+            // Święta ruchome (względem Wielkanocy)
+            [
+                [-46, 'Środa Popielcowa', false],
+                [-7, 'Niedziela Palmowa', false],
+                [-3, 'Wielki Czwartek', false],
+                [-2, 'Wielki Piątek', false],
+                [-1, 'Wielka Sobota', false],
+                [0, 'Wielkanoc', true],
+                [1, 'Poniedziałek Wielkanocny', true],
+                [7, 'Niedziela Miłosierdzia Bożego', false],
+                [39, 'Wniebowstąpienie Pańskie', false],
+                [49, 'Zesłanie Ducha Świętego (Zielone Świątki)', true],
+                [60, 'Boże Ciało', true]
+            ].forEach(([n, name, off]) => add(fromEaster(n), name, off, true));
+
+            // Adwent i Chrystus Król (liczone od ostatniej niedzieli przed 25 grudnia)
+            const adventSunday4 = 25 - (fixed(12, 25).getDay() || 7);
+            const advent = (n) => new Date(year, 11, adventSunday4 + n);
+            add(advent(-21), 'I Niedziela Adwentu', false, true);
+            add(advent(-14), 'II Niedziela Adwentu', false, true);
+            add(advent(-7), 'III Niedziela Adwentu', false, true);
+            add(advent(0), 'IV Niedziela Adwentu', false, true);
+            add(advent(-28), 'Jezusa Chrystusa Króla Wszechświata', false, true);
+
+            holidayCache[year] = map;
+            return map;
+        }
+
+        // Święta danego dnia, z uwzględnieniem ustawień. kind: 'off' (dzień wolny) albo 'church'
+        function getVisibleHolidays(dateKey) {
+            const year = Number(dateKey.slice(0, 4));
+            const list = getHolidaysForYear(year)[dateKey] || [];
+            const out = [];
+            list.forEach(h => {
+                const tags = [];
+                if (h.off && settings.showOff) tags.push('off');
+                if (h.church && settings.showChurch) tags.push('church');
+                if (tags.length) out.push({ name: h.name, kind: tags[0], tags });
+            });
+            return out;
+        }
+
+        function renderSelectedHolidays() {
+            const box = document.getElementById('selectedHolidays');
+            const list = getVisibleHolidays(selectedDate);
+            if (list.length === 0) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = list.map(h => `
+                <div class="rounded-xl px-3.5 py-2.5 border text-sm font-medium ${
+                    h.kind === 'off'
+                        ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+                        : 'bg-amber-400/10 border-amber-400/20 text-amber-200'
+                }">${escapeHtml(h.name)}</div>
+            `).join('');
+        }
+
+        // --- Ustawienia ---
+        function openSettingsModal() {
+            document.getElementById('optShowOff').checked = settings.showOff;
+            document.getElementById('optShowChurch').checked = settings.showChurch;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function onSettingChange() {
+            settings.showOff = document.getElementById('optShowOff').checked;
+            settings.showChurch = document.getElementById('optShowChurch').checked;
+            saveSettings();
+            renderCalendar();
+            renderTasks();
+        }
+
+        function settingsAction(kind) {
+            closeSettingsModal();
+            if (kind === 'file') document.getElementById('jsonFileInput').click();
+            else if (kind === 'drive') openDriveModal();
+            else if (kind === 'export') exportJSON();
+            else if (kind === 'format') openFormatModal();
+        }
+
+        function setupSettingsListeners() {
+            document.getElementById('optShowOff').addEventListener('change', onSettingChange);
+            document.getElementById('optShowChurch').addEventListener('change', onSettingChange);
+            const modal = document.getElementById('settingsModal');
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeSettingsModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettingsModal(); });
         }
 
         // --- Calendar Rendering ---
@@ -490,6 +823,9 @@
                 const dayTasks = tasksData[dateKey] || [];
                 const activeCount = dayTasks.filter(t => !t.done).length;
                 const hasTasks = dayTasks.length > 0;
+                const hol = getVisibleHolidays(dateKey);
+                const holKind = hol.length ? (hol.some(h => h.kind === 'off') ? 'off' : 'church') : null;
+                const isSunday = new Date(cell.year, cell.month, cell.day).getDay() === 0;
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -500,6 +836,18 @@
 
                 if (isSelected) {
                     baseClasses += 'bg-accent text-black font-semibold shadow-[0_0_20px_rgba(76,194,255,0.35)] scale-105';
+                } else if (holKind === 'off') {
+                    baseClasses += cell.isCurrentMonth
+                        ? 'text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 font-medium'
+                        : 'text-rose-400/40 bg-rose-500/5 hover:bg-rose-500/10 font-normal';
+                } else if (holKind === 'church') {
+                    baseClasses += cell.isCurrentMonth
+                        ? 'text-amber-300 ring-1 ring-amber-300/40 hover:bg-amber-400/10 font-medium'
+                        : 'text-amber-300/40 ring-1 ring-amber-300/20 hover:bg-amber-400/10 font-normal';
+                } else if (isSunday) {
+                    baseClasses += cell.isCurrentMonth
+                        ? 'text-rose-300/70 hover:bg-white/10 font-normal'
+                        : 'text-rose-300/30 hover:bg-white/5 font-normal';
                 } else if (cell.isCurrentMonth) {
                     baseClasses += 'text-white hover:bg-white/10 font-normal';
                 } else {
@@ -507,6 +855,12 @@
                 }
 
                 btn.className = baseClasses;
+
+                if (hol.length) {
+                    const holLabel = hol.map(h => h.name).join(', ');
+                    btn.title = holLabel;
+                    btn.setAttribute('aria-label', `${cell.day} ${MONTHS_PL_GENITIVE[cell.month]}: ${holLabel}`);
+                }
 
                 const numSpan = document.createElement('span');
                 numSpan.textContent = cell.day;
@@ -571,6 +925,7 @@
             const badge = document.getElementById('taskCountBadge');
 
             dateLabel.textContent = formatDatePolish(selectedDate);
+            renderSelectedHolidays();
             const tasks = tasksData[selectedDate] || [];
 
             // Polish pluralization
@@ -626,6 +981,11 @@
                         <span onclick="toggleTask(${task.id})" class="flex-1 text-sm sm:text-[15px] cursor-pointer select-none transition ${
                             task.done ? 'line-through text-gray-500' : 'text-gray-100'
                         }">${escapeHtml(task.text)}</span>
+                        ${task.series ? `
+                        <svg class="w-4 h-4 text-accent/70 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" role="img" aria-label="Zadanie cykliczne">
+                            <title>Zadanie cykliczne</title>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>` : ''}
                         <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                             <button onclick="startTaskEdit(${task.id})" title="Edytuj" class="p-1.5 rounded-lg text-gray-400 hover:text-accent hover:bg-white/5 transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -671,14 +1031,35 @@
         }
 
         function deleteTask(id) {
-            if (!tasksData[selectedDate]) return;
-            tasksData[selectedDate] = tasksData[selectedDate].filter(t => t.id !== id);
-            if (tasksData[selectedDate].length === 0) {
-                delete tasksData[selectedDate];
+            const tasks = tasksData[selectedDate];
+            if (!tasks) return;
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            // Zadanie z serii: zapytaj, co usunąć
+            if (task.series && countSeries(task.series) > 1) {
+                pendingDeleteId = id;
+                document.getElementById('seriesModalTask').textContent = `„${task.text}”`;
+                document.getElementById('seriesModal').classList.remove('hidden');
+                return;
             }
+            removeTasks(t => t.id === id);
+        }
+
+        // Usuwa z wszystkich dni zadania spełniające warunek (predicate(task, dateKey))
+        function removeTasks(predicate) {
+            Object.keys(tasksData).forEach(key => {
+                tasksData[key] = tasksData[key].filter(t => !predicate(t, key));
+                if (tasksData[key].length === 0) delete tasksData[key];
+            });
             saveTasksToStorage();
             renderCalendar();
             renderTasks();
+        }
+
+        function countSeries(series) {
+            let n = 0;
+            Object.values(tasksData).forEach(list => list.forEach(t => { if (t.series === series) n++; }));
+            return n;
         }
 
         function startTaskEdit(id) {
@@ -704,6 +1085,270 @@
             }
             editingTaskId = null;
             renderTasks();
+        }
+
+        // --- Zadania cykliczne ---
+        const MAX_OCCURRENCES = 1000;
+        const REC_DEFAULT_COUNT = { daily: 30, weekly: 52, monthly: 12, yearly: 5 };
+        const REC_UNITS = {
+            daily:   ['dzień', 'dni', 'dni'],
+            weekly:  ['tydzień', 'tygodnie', 'tygodni'],
+            monthly: ['miesiąc', 'miesiące', 'miesięcy'],
+            yearly:  ['rok', 'lata', 'lat']
+        };
+        let recWeekdaysTouched = false;
+        let pendingDeleteId = null;
+
+        const $ = (id) => document.getElementById(id);
+
+        function pluralPl(n, forms) {
+            n = Math.abs(n);
+            if (n === 1) return forms[0];
+            const t = n % 10, h = n % 100;
+            if (t >= 2 && t <= 4 && !(h >= 12 && h <= 14)) return forms[1];
+            return forms[2];
+        }
+
+        function parseKey(key) {
+            const [y, m, d] = key.split('-').map(Number);
+            return { y, m: m - 1, d };
+        }
+
+        function keyFromDate(dt) {
+            return formatDateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        }
+
+        function daysInMonth(y, m) {
+            return new Date(y, m + 1, 0).getDate();
+        }
+
+        function addYearsToKey(key, years) {
+            const { y, m, d } = parseKey(key);
+            return formatDateKey(y + years, m, Math.min(d, daysInMonth(y + years, m)));
+        }
+
+        // Nieskończony strumień dat kolejnych wystąpień (od najwcześniejszej).
+        // Dni, których brakuje w danym miesiącu (np. 31.), wypadają w ostatnim dniu miesiąca.
+        function* occurrenceStream(startKey, freq, interval, weekdays) {
+            const { y, m, d } = parseKey(startKey);
+            if (freq === 'daily') {
+                for (let i = 0; ; i++) {
+                    yield keyFromDate(new Date(y, m, d + i * interval));
+                }
+            } else if (freq === 'weekly') {
+                const startDow = (new Date(y, m, d).getDay() + 6) % 7; // Pn = 0
+                for (let k = 0; ; k++) {
+                    for (const wd of weekdays) {
+                        const offset = k * interval * 7 + wd - startDow;
+                        if (offset < 0) continue;
+                        yield keyFromDate(new Date(y, m, d + offset));
+                    }
+                }
+            } else if (freq === 'monthly') {
+                for (let i = 0; ; i++) {
+                    const total = m + i * interval;
+                    const yy = y + Math.floor(total / 12);
+                    const mm = total % 12;
+                    yield formatDateKey(yy, mm, Math.min(d, daysInMonth(yy, mm)));
+                }
+            } else {
+                for (let i = 0; ; i++) {
+                    const yy = y + i * interval;
+                    yield formatDateKey(yy, m, Math.min(d, daysInMonth(yy, m)));
+                }
+            }
+        }
+
+        function getRecFreq() { return document.querySelector('input[name="recFreq"]:checked').value; }
+        function getRecEnd() { return document.querySelector('input[name="recEnd"]:checked').value; }
+
+        // Czyta formularz i zwraca { dates, truncated } albo { error }
+        function buildRecurrence() {
+            const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+            const startKey = $('recStart').value;
+            if (!dateRe.test(startKey)) return { error: 'Wybierz datę pierwszego terminu.' };
+
+            const freq = getRecFreq();
+            const interval = parseInt($('recInterval').value, 10);
+            if (!interval || interval < 1) return { error: 'Odstęp musi być liczbą całkowitą od 1 wzwyż.' };
+
+            let weekdays = [];
+            if (freq === 'weekly') {
+                weekdays = [...document.querySelectorAll('input[name="recWeekday"]:checked')]
+                    .map(i => Number(i.value)).sort((a, b) => a - b);
+                if (weekdays.length === 0) return { error: 'Zaznacz co najmniej jeden dzień tygodnia.' };
+            }
+
+            let count = Infinity;
+            let endKey = null;
+            if (getRecEnd() === 'count') {
+                count = parseInt($('recCount').value, 10);
+                if (!count || count < 1) return { error: 'Liczba zadań musi być co najmniej 1.' };
+            } else {
+                endKey = $('recEndDate').value;
+                if (!dateRe.test(endKey)) return { error: 'Wybierz ostatni dzień powtarzania.' };
+                if (endKey < startKey) return { error: 'Ostatni dzień nie może być wcześniejszy niż pierwszy termin.' };
+            }
+
+            const dates = [];
+            let truncated = false;
+            for (const key of occurrenceStream(startKey, freq, interval, weekdays)) {
+                if (endKey && key > endKey) break;
+                dates.push(key);
+                if (dates.length >= count) break;
+                if (dates.length >= MAX_OCCURRENCES) { truncated = true; break; }
+            }
+            if (dates.length === 0) return { error: 'W wybranym zakresie nie ma żadnego terminu.' };
+            return { dates, truncated };
+        }
+
+        function syncWeekdaysToStart() {
+            const key = $('recStart').value;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+            const { y, m, d } = parseKey(key);
+            const dow = (new Date(y, m, d).getDay() + 6) % 7;
+            document.querySelectorAll('input[name="recWeekday"]').forEach(cb => {
+                cb.checked = Number(cb.value) === dow;
+            });
+        }
+
+        const REC_PREVIEW_BASE = 'rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ';
+
+        function updateRecurrenceUI() {
+            const freq = getRecFreq();
+            const interval = parseInt($('recInterval').value, 10) || 1;
+            $('recUnitLabel').textContent = pluralPl(interval, REC_UNITS[freq]);
+            $('recWeekdaysWrap').classList.toggle('hidden', freq !== 'weekly');
+            const endMode = getRecEnd();
+            $('recEndCountWrap').classList.toggle('hidden', endMode !== 'count');
+            $('recEndDateWrap').classList.toggle('hidden', endMode !== 'date');
+
+            const preview = $('recPreview');
+            const res = buildRecurrence();
+            if (res.error) {
+                preview.className = REC_PREVIEW_BASE + 'bg-amber-500/10 border-amber-500/20 text-amber-200/90';
+                preview.textContent = res.error;
+                return;
+            }
+            const n = res.dates.length;
+            const first = res.dates[0];
+            const last = res.dates[n - 1];
+            preview.className = REC_PREVIEW_BASE + 'bg-accent/10 border-accent/20 text-accent/90';
+            preview.innerHTML =
+                `Do dodania: <strong class="text-white">${n} ${pluralPl(n, ['zadanie', 'zadania', 'zadań'])}</strong>` +
+                (n > 1
+                    ? `<br>Od ${formatDatePolish(first)} do ${formatDatePolish(last)}`
+                    : `<br>${formatDatePolish(first)}`) +
+                (res.truncated ? `<br>Osiągnięto limit ${MAX_OCCURRENCES} zadań na raz.` : '');
+        }
+
+        function onRecurrenceFormChange(e) {
+            const t = e.target;
+            if (t.name === 'recFreq') {
+                $('recCount').value = REC_DEFAULT_COUNT[t.value];
+                if (t.value === 'weekly' && !recWeekdaysTouched) syncWeekdaysToStart();
+            } else if (t.name === 'recWeekday') {
+                recWeekdaysTouched = true;
+            } else if (t.id === 'recStart' && !recWeekdaysTouched) {
+                syncWeekdaysToStart();
+            }
+            updateRecurrenceUI();
+        }
+
+        function openRecurringModal() {
+            const mainInput = $('newTaskInput');
+            $('recText').value = mainInput.value.trim();
+            $('recStart').value = selectedDate;
+            document.querySelector('input[name="recFreq"][value="weekly"]').checked = true;
+            $('recInterval').value = 1;
+            recWeekdaysTouched = false;
+            syncWeekdaysToStart();
+            document.querySelector('input[name="recEnd"][value="count"]').checked = true;
+            $('recCount').value = REC_DEFAULT_COUNT.weekly;
+            $('recEndDate').value = addYearsToKey(selectedDate, 1);
+            updateRecurrenceUI();
+            $('recurringModal').classList.remove('hidden');
+            if (!$('recText').value) $('recText').focus();
+        }
+
+        function closeRecurringModal() {
+            $('recurringModal').classList.add('hidden');
+        }
+
+        function submitRecurringTask() {
+            const text = $('recText').value.trim();
+            if (!text) {
+                showToast('Wpisz nazwę zadania.', 'error');
+                $('recText').focus();
+                return;
+            }
+            const res = buildRecurrence();
+            if (res.error) {
+                showToast(res.error, 'error');
+                return;
+            }
+
+            const series = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+            res.dates.forEach(key => {
+                if (!tasksData[key]) tasksData[key] = [];
+                tasksData[key].push({ id: Date.now() + Math.random(), text, done: false, series });
+            });
+            saveTasksToStorage();
+
+            // Przejdź do pierwszego terminu
+            const { y, m } = parseKey(res.dates[0]);
+            currentYear = y;
+            currentMonth = m;
+            selectedDate = res.dates[0];
+            editingTaskId = null;
+
+            const mainInput = $('newTaskInput');
+            if (mainInput.value.trim() === text) mainInput.value = '';
+
+            closeRecurringModal();
+            renderCalendar();
+            renderTasks();
+            const n = res.dates.length;
+            showToast(`Dodano ${n} ${pluralPl(n, ['zadanie cykliczne', 'zadania cykliczne', 'zadań cyklicznych'])}.`, 'success');
+        }
+
+        function closeSeriesModal() {
+            $('seriesModal').classList.add('hidden');
+            pendingDeleteId = null;
+        }
+
+        function confirmSeriesDelete(mode) {
+            const task = (tasksData[selectedDate] || []).find(t => t.id === pendingDeleteId);
+            closeSeriesModal();
+            if (!task) return;
+            const series = task.series;
+            const from = selectedDate;
+            if (mode === 'one') {
+                removeTasks(t => t.id === task.id);
+                showToast('Usunięto zadanie.', 'success');
+            } else if (mode === 'following') {
+                removeTasks((t, key) => t.series === series && key >= from);
+                showToast('Usunięto to i następne zadania z serii.', 'success');
+            } else {
+                removeTasks(t => t.series === series);
+                showToast('Usunięto całą serię.', 'success');
+            }
+        }
+
+        function setupRecurringListeners() {
+            const form = $('recurringForm');
+            form.addEventListener('input', onRecurrenceFormChange);
+            form.addEventListener('change', onRecurrenceFormChange);
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                submitRecurringTask();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeRecurringModal();
+                    closeSeriesModal();
+                }
+            });
         }
 
         // --- JSON Import / Export ---
@@ -733,10 +1378,11 @@
             const sortedKeys = Object.keys(tasksData).sort();
             sortedKeys.forEach(date => {
                 if (tasksData[date] && tasksData[date].length > 0) {
-                    cleanData[date] = tasksData[date].map(t => ({
-                        text: t.text,
-                        done: t.done
-                    }));
+                    cleanData[date] = tasksData[date].map(t => {
+                        const item = { text: t.text, done: t.done };
+                        if (t.series) item.series = t.series;
+                        return item;
+                    });
                 }
             });
 
