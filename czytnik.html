@@ -828,6 +828,7 @@ article:active{transform:scale(.99)}
                 article.innerHTML = `
                     <div class="article-meta" translate="no">${pubDate} &bull; ${sourceName}</div>
                     <h2 class="article-title">
+                        <a href="${item.link}" target="_blank" rel="noopener noreferrer"></a>
                     </h2>
                     ${cleanDescription ? `<p class="article-description"></p>` : ''}
                 `;
