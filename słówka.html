@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zielone Słowa — Relaksacyjne Scrabble</title>
+  <style>
+    :root {
+      --bg-deep: #091812;
+      --bg-forest: #0f241c;
+      --bg-glow: rgba(110, 231, 183, 0.08);
+      --surface: #132c22;
+      --surface-soft: #18372b;
+      --surface-elevated: #1e4334;
+      --border: rgba(167, 243, 208, 0.14);
+      --border-strong: rgba(110, 231, 183, 0.42);
+
+      --mint: #6ee7b7;
+      --mint-bright: #a7f3d0;
+      --mint-pale: #ecfdf5;
+      --mint-dim: #3e7a62;
+
+      --text: #e9f7f1;
+      --text-muted: #91bfa9;
+      --text-soft: #6fa08a;
+
+      --cell-base: #19372b;
+      --cell-alt: #1b3c2f;
+      --cell-2l: #1d5142;
+      --cell-3l: #145452;
+      --cell-2s: #2e5940;
+      --cell-3s: #126a4d;
+      --cell-star: #25614a;
+
+      --tile-top: #f2fdf8;
+      --tile-bottom: #ceefe0;
+      --tile-committed-top: #e2f5ec;
+      --tile-committed-bottom: #bde4d3;
+      --tile-edge: #6ca98f;
+      --tile-ink: #0b241a;
+
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.38);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(52, 211, 153, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.12), transparent 42%),
+        linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-forest) 55%, #0c1f18 100%);
+      background-attachment: fixed;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Delikatne, relaksujące cząsteczki w tle */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(167, 243, 208, 0.11), transparent 70%);
+      filter: blur(2px);
+      animation: drift 24s ease-in-out infinite;
+    }
+
+    .ambient-orb:nth-child(1) { width: 260px; height: 260px; top: 8%; left: -60px; animation-duration: 28s; }
+    .ambient-orb:nth-child(2) { width: 320px; height: 320px; bottom: -80px; right: -40px; animation-duration: 34s; animation-delay: -7s; }
+    .ambient-orb:nth-child(3) { width: 180px; height: 180px; top: 48%; right: 20%; animation-duration: 22s; animation-delay: -11s; }
+
+    @keyframes drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(22px, -28px) scale(1.06); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Nagłówek */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(19, 44, 34, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(155deg, #27634d, #154031);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--mint-bright);
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--mint-pale);
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(9, 24, 18, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(145deg, #296b52, #1e523f);
+      color: var(--mint-pale);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: rgba(24, 55, 43, 0.85);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--mint-pale);
+    }
+
+    /* Układ główny */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    /* Plansza 15x15 */
+    .board-frame {
+      position: relative;
+      width: 100%;
+      max-width: 630px;
+      padding: 10px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(160deg, #163327, #0e221a);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .board {
+      container-type: inline-size;
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(15, 1fr);
+      gap: 3px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 6px;
+      background: var(--cell-base);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+      overflow: hidden;
+    }
+
+    .cell.alt { background: var(--cell-alt); }
+    .cell.b-2l { background: var(--cell-2l); box-shadow: inset 0 0 0 1px rgba(153, 246, 228, 0.22); }
+    .cell.b-3l { background: var(--cell-3l); box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.34); }
+    .cell.b-2s { background: var(--cell-2s); box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.36); }
+    .cell.b-3s { background: var(--cell-3s); box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.56); }
+    .cell.b-star { background: var(--cell-star); box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.65); }
+
+    .cell:hover:not(.occupied) {
+      filter: brightness(1.18);
+      box-shadow: inset 0 0 0 1.5px rgba(167, 243, 208, 0.6);
+    }
+
+    .cell.drop-hover {
+      background: #276951 !important;
+      box-shadow: inset 0 0 0 2px var(--mint-bright) !important;
+      transform: scale(0.96);
+    }
+
+    .cell.can-place {
+      box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.28);
+    }
+
+    .bonus-label {
+      font-size: 9px;
+      font-size: clamp(7px, 2.15cqi, 12px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .b-2l .bonus-label { color: #a5f3ea; }
+    .b-3l .bonus-label { color: #5eead4; }
+    .b-2s .bonus-label { color: #dcfce7; }
+    .b-3s .bonus-label { color: #6ee7b7; }
+    .b-star .bonus-label {
+      color: var(--mint-bright);
+      font-size: 14px;
+      font-size: clamp(10px, 3.6cqi, 21px);
+      line-height: 1;
+    }
+
+    /* Płytki */
+    .tile {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(155deg, var(--tile-top) 0%, var(--tile-bottom) 100%);
+      color: var(--tile-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      box-shadow: 0 2px 0 var(--tile-edge), 0 3px 6px rgba(0, 0, 0, 0.26);
+      cursor: grab;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .tile:active {
+      cursor: grabbing;
+    }
+
+    .tile-letter {
+      font-size: 15px;
+      font-size: clamp(10px, 3.85cqi, 21px);
+      line-height: 1;
+      transform: translateY(-4%);
+      pointer-events: none;
+    }
+
+    .tile-pts {
+      position: absolute;
+      right: 7%;
+      bottom: 5%;
+      font-size: 8px;
+      font-size: clamp(6px, 1.8cqi, 10px);
+      font-weight: 700;
+      opacity: 0.72;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .tile.committed {
+      background: linear-gradient(155deg, var(--tile-committed-top) 0%, var(--tile-committed-bottom) 100%);
+      box-shadow: 0 2px 0 #598f79;
+      cursor: default;
+    }
+
+    .tile.pending {
+      box-shadow: 0 0 0 2px var(--mint), 0 3px 0 #599c81, 0 5px 12px rgba(0, 0, 0, 0.3);
+      animation: tilePop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+    }
+
+    .tile.selected {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 0 0 2.5px var(--mint-bright), 0 6px 14px rgba(110, 231, 183, 0.34);
+      z-index: 3;
+    }
+
+    .tile.is-blank {
+      background: linear-gradient(155deg, #f7fefa 0%, #ddf6ea 100%);
+      outline: 1.5px dashed rgba(19, 78, 56, 0.45);
+      outline-offset: -3px;
+    }
+
+    .tile.is-blank .tile-letter {
+      color: #165e45;
+    }
+
+    .tile.blank-empty .tile-letter {
+      font-size: clamp(12px, 3.6cqi, 18px);
+      opacity: 0.55;
+      transform: none;
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.76); opacity: 0.7; }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Stojak z płytkami */
+    .rack-panel {
+      width: 100%;
+      max-width: 630px;
+      background: rgba(19, 44, 34, 0.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rack-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .rack-status {
+      color: var(--mint-bright);
+      font-weight: 600;
+    }
+
+    .rack-tiles {
+      min-height: 66px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #0d2018 0%, #143125 100%);
+      border: 1px solid rgba(110, 231, 183, 0.16);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .rack-tiles.drop-hover {
+      border-color: var(--mint);
+      background: linear-gradient(180deg, #112d22 0%, #1a4132 100%);
+    }
+
+    .rack-tiles.shuffling .tile {
+      animation: rackShuffle 0.32s ease;
+    }
+
+    @keyframes rackShuffle {
+      0% { transform: scale(1) rotate(0deg); }
+      40% { transform: scale(0.9) rotate(-4deg); }
+      75% { transform: scale(1.03) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .rack-tiles .tile {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .rack-tiles .tile-letter {
+      font-size: 24px;
+    }
+
+    .rack-tiles .tile-pts {
+      font-size: 11px;
+      right: 6px;
+      bottom: 4px;
+    }
+
+    .rack-tiles .tile.swap-picked {
+      transform: translateY(-7px);
+      background: linear-gradient(155deg, #c2f5de, #7fd8b4);
+      box-shadow: 0 0 0 2.5px var(--mint-pale), 0 8px 16px rgba(110, 231, 183, 0.35);
+    }
+
+    .rack-empty-note {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      font-style: italic;
+    }
+
+    /* Przyciski akcji */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .actions-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(145deg, #34d399, #10b981);
+      color: #052317;
+      border-color: rgba(236, 253, 245, 0.35);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+      padding: 9px 18px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(145deg, #6ee7b7, #10b981);
+      color: #041d13;
+      border-color: var(--mint-pale);
+    }
+
+    .btn-swap-active {
+      background: rgba(110, 231, 183, 0.18);
+      border-color: var(--mint);
+      color: var(--mint-pale);
+    }
+
+    /* Panel boczny */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .card {
+      background: rgba(19, 44, 34, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .score-box {
+      background: rgba(10, 25, 19, 0.56);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .score-box.active-turn {
+      border-color: var(--mint);
+      background: rgba(29, 78, 59, 0.45);
+      box-shadow: 0 0 0 1px rgba(110, 231, 183, 0.25);
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .turn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      display: inline-block;
+    }
+
+    .score-val {
+      margin-top: 2px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--mint-pale);
+      line-height: 1.15;
+    }
+
+    /* Podgląd ruchu */
+    .preview-box {
+      background: rgba(10, 25, 19, 0.5);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      font-size: 0.86rem;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .preview-box.valid {
+      border-color: rgba(110, 231, 183, 0.5);
+      background: rgba(22, 68, 50, 0.48);
+    }
+
+    .preview-box.invalid {
+      border-color: rgba(167, 243, 208, 0.22);
+      color: var(--text-muted);
+    }
+
+    .preview-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      color: var(--mint-bright);
+      font-size: 0.96rem;
+    }
+
+    .preview-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .word-chip {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(110, 231, 183, 0.14);
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      color: var(--mint-pale);
+    }
+
+    /* Historia słów */
+    .history-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .history-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .history-list::-webkit-scrollbar-thumb {
+      background: rgba(110, 231, 183, 0.25);
+      border-radius: 99px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(10, 25, 19, 0.45);
+      border: 1px solid rgba(167, 243, 208, 0.08);
+      font-size: 0.82rem;
+    }
+
+    .history-words {
+      color: var(--text);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .history-meta {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .history-pts {
+      color: var(--mint);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .history-empty {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      text-align: center;
+      padding: 12px 6px;
+    }
+
+    /* Legenda pól premiowych */
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-swatch {
+      width: 24px;
+      height: 20px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .tip-note {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      line-height: 1.45;
+    }
+
+    /* Toast / pływająca informacja */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: #143c2c;
+      border: 1px solid var(--mint);
+      color: var(--mint-pale);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .score-float {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, 0);
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--mint-bright);
+      text-shadow: 0 4px 18px rgba(16, 185, 129, 0.55);
+      pointer-events: none;
+      z-index: 70;
+      animation: floatUp 1.1s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.85); }
+      20% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(1); }
+    }
+
+    /* Modale */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 15, 11, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: linear-gradient(160deg, #16362a, #0e241b);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+      animation: modalIn 0.2s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 1.12rem;
+      color: var(--mint-pale);
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .blank-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .blank-choice {
+      aspect-ratio: 1;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      border-radius: 9px;
+      background: linear-gradient(155deg, var(--tile-top), var(--tile-bottom));
+      color: var(--tile-ink);
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .blank-choice:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 2px var(--mint);
+    }
+
+    .bag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 7px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+    }
+
+    .bag-item {
+      border-radius: 10px;
+      padding: 6px 8px;
+      background: rgba(10, 25, 19, 0.6);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+
+    .bag-item.empty {
+      opacity: 0.36;
+    }
+
+    .bag-letter {
+      font-weight: 800;
+      color: var(--mint-pale);
+    }
+
+    .bag-sub {
+      font-size: 0.68rem;
+      color: var(--text-soft);
+      display: block;
+    }
+
+    .bag-count {
+      font-weight: 700;
+      color: var(--mint);
+      font-size: 0.8rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .summary-stat {
+      background: rgba(10, 25, 19, 0.56);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .summary-stat span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .summary-stat strong {
+      font-size: 1.25rem;
+      color: var(--mint-bright);
+    }
+
+    /* Responsywność */
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .side-column {
+        position: static;
+      }
+
+      .board-frame, .rack-panel {
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        padding: 10px 10px 24px;
+      }
+
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .board-frame {
+        padding: 6px;
+      }
+
+      .board {
+        gap: 2px;
+      }
+
+      .cell, .tile {
+        border-radius: 4px;
+      }
+
+      .rack-tiles .tile {
+        width: 41px;
+        height: 41px;
+      }
+
+      .rack-tiles .tile-letter {
+        font-size: 20px;
+      }
+
+      .blank-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      .actions {
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-orb, .tile.pending, .rack-tiles.shuffling .tile, .score-float {
+        animation: none !important;
+      }
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb"></div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">S</div>
+        <div>
+          <h1>Zielone Słowa</h1>
+          <p>Relaksacyjna gra słowna • 84 płytki • bez pośpiechu</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="mode-switch" role="group" aria-label="Tryb gry">
+          <button class="mode-btn active" id="modeSoloBtn" type="button">Solo Zen</button>
+          <button class="mode-btn" id="modeDuoBtn" type="button">2 Graczy</button>
+        </div>
+        <button class="pill-btn" id="bagBtn" type="button" title="Podejrzyj pozostałe płytki w worku">
+          Worek: <span id="bagCountLabel">77</span>/84
+        </button>
+        <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true">Dźwięk: Wł.</button>
+        <button class="pill-btn" id="endGameBtn" type="button">Zakończ</button>
+        <button class="pill-btn" id="newGameBtn" type="button">Nowa gra</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-column" aria-label="Plansza i stojak">
+        <div class="board-frame">
+          <div class="board" id="board" role="grid" aria-label="Plansza 15 na 15"></div>
+        </div>
+
+        <div class="rack-panel">
+          <div class="rack-header">
+            <span id="rackTitle">Twój stojak</span>
+            <span class="rack-status" id="rackHint">Kliknij płytkę lub przeciągnij na planszę</span>
+          </div>
+
+          <div class="rack-tiles" id="rack" aria-label="Twoje płytki"></div>
+
+          <div class="actions" id="normalActions">
+            <div class="actions-group">
+              <button class="btn" id="recallBtn" type="button" disabled>Cofnij</button>
+              <button class="btn" id="shuffleBtn" type="button">Przetasuj</button>
+              <button class="btn" id="swapBtn" type="button">Wymień</button>
+              <button class="btn" id="passBtn" type="button" style="display:none;">Pasuj</button>
+            </div>
+            <button class="btn btn-primary" id="commitBtn" type="button" disabled>Zatwierdź słowo</button>
+          </div>
+
+          <div class="actions" id="swapActions" style="display:none;">
+            <span style="font-size:0.82rem;color:var(--mint-bright);">
+              Zaznaczono do wymiany: <strong id="swapCount">0</strong>
+            </span>
+            <div class="actions-group">
+              <button class="btn" id="cancelSwapBtn" type="button">Anuluj</button>
+              <button class="btn btn-primary" id="confirmSwapBtn" type="button" disabled>Potwierdź wymianę</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-column">
+        <div class="card">
+          <div class="card-title">
+            <span>Punktacja</span>
+            <span id="turnBadge">Tura 1</span>
+          </div>
+          <div class="score-grid" id="scoreGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Podgląd ruchu</span>
+            <span id="previewBadge"></span>
+          </div>
+          <div class="preview-box invalid" id="previewBox">
+            Ułóż pierwsze słowo przez środek ★ (min. 2 litery).
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Historia słów</span>
+            <span id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty">Twoje ułożone słowa pojawią się tutaj.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Pola premiowe</span></div>
+          <div class="legend">
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:var(--cell-2l);color:#a5f3ea;border:1px solid rgba(153,246,228,.25)">2L</span>
+              Podwójna litera
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:var(--cell-3l);color:#5eead4;border:1px solid rgba(94,234,212,.35)">3L</span>
+              Potrójna litera
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:var(--cell-2s);color:#dcfce7;border:1px solid rgba(167,243,208,.36)">2S</span>
+              Podwójne słowo
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:var(--cell-3s);color:#6ee7b7;border:1px solid rgba(110,231,183,.55)">3S</span>
+              Potrójne słowo
+            </div>
+          </div>
+          <div class="tip-note">
+            Tryb bez słownika — układasz dowolne polskie słowa i odmiany. Użycie wszystkich 7 płytek w jednym ruchu daje premię <strong>+50 pkt</strong>. Prawy klik na świeżej płytce cofa ją na stojak.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal wyboru litery dla blanka -->
+  <div class="modal-backdrop" id="blankModal" role="dialog" aria-modal="true" aria-labelledby="blankTitle">
+    <div class="modal">
+      <h2 id="blankTitle">Wybierz literę dla pustej płytki</h2>
+      <p>Pusta płytka (joker) przyjmuje wybraną literę i zachowuje wartość 0 pkt.</p>
+      <div class="blank-grid" id="blankGrid"></div>
+      <div class="modal-actions">
+        <button class="btn" id="blankCancelBtn" type="button">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal zawartości worka -->
+  <div class="modal-backdrop" id="bagModal" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+    <div class="modal" style="max-width:560px;">
+      <h2 id="bagTitle">Zawartość worka (<span id="bagModalCount">0</span> / 84)</h2>
+      <p>Liczba nieużytych jeszcze płytek w worku oraz ich wartość punktowa.</p>
+      <div class="bag-grid" id="bagGrid"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="bagCloseBtn" type="button">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal potwierdzenia nowej gry -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal" style="max-width:390px;">
+      <h2 id="confirmTitle">Rozpocząć nową grę?</h2>
+      <p id="confirmText">Obecna plansza zostanie wyczyszczona i rozdamy nowy zestaw 84 płytek.</p>
+      <div class="modal-actions">
+        <button class="btn" id="confirmCancelBtn" type="button">Zostań</button>
+        <button class="btn btn-primary" id="confirmOkBtn" type="button">Nowa gra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal podsumowania -->
+  <div class="modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal" style="max-width:430px;">
+      <h2 id="summaryTitle">Spokojna partia zakończona</h2>
+      <p id="summarySubtitle">Świetne układanie! Oto krótkie podsumowanie.</p>
+      <div class="summary-stats" id="summaryStats"></div>
+      <div class="modal-actions">
+        <button class="btn" id="summaryCloseBtn" type="button">Obejrzyj planszę</button>
+        <button class="btn btn-primary" id="summaryNewBtn" type="button">Zagraj ponownie</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const BOARD_SIZE = 15;
+      const RACK_SIZE = 7;
+      const STORAGE_KEY = 'zielone_slowa_scrabble_v1';
+
+      // Dokładnie 84 płytki zgodnie z podanym zestawem (0-5 -> O: 5)
+      const TILE_DIST = [
+        { letter: 'A', count: 7, points: 1 },
+        { letter: 'Ą', count: 1, points: 5 },
+        { letter: 'B', count: 1, points: 3 },
+        { letter: 'C', count: 3, points: 2 },
+        { letter: 'Ć', count: 1, points: 6 },
+        { letter: 'D', count: 2, points: 2 },
+        { letter: 'E', count: 6, points: 1 },
+        { letter: 'Ę', count: 1, points: 5 },
+        { letter: 'F', count: 1, points: 5 },
+        { letter: 'G', count: 1, points: 3 },
+        { letter: 'H', count: 1, points: 3 },
+        { letter: 'I', count: 6, points: 1 },
+        { letter: 'J', count: 2, points: 3 },
+        { letter: 'K', count: 3, points: 2 },
+        { letter: 'L', count: 3, points: 2 },
+        { letter: 'Ł', count: 2, points: 3 },
+        { letter: 'M', count: 2, points: 2 },
+        { letter: 'N', count: 4, points: 1 },
+        { letter: 'Ń', count: 1, points: 7 },
+        { letter: 'O', count: 5, points: 1 },
+        { letter: 'Ó', count: 1, points: 5 },
+        { letter: 'P', count: 3, points: 2 },
+        { letter: 'R', count: 3, points: 1 },
+        { letter: 'S', count: 3, points: 1 },
+        { letter: 'Ś', count: 1, points: 5 },
+        { letter: 'T', count: 3, points: 2 },
+        { letter: 'U', count: 2, points: 3 },
+        { letter: 'W', count: 3, points: 1 },
+        { letter: 'Y', count: 4, points: 2 },
+        { letter: 'Z', count: 4, points: 1 },
+        { letter: 'Ź', count: 1, points: 9 },
+        { letter: 'Ż', count: 1, points: 5 },
+        { letter: ' ', count: 2, points: 0 }
+      ];
+
+      const POLISH_LETTERS = TILE_DIST.filter(t => t.letter !== ' ').map(t => t.letter);
+
+      // Symetryczny układ premii na planszy 15x15
+      const BONUS_LAYOUT = {
+        '3S': [[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]],
+        '2S': [[1,1],[2,2],[3,3],[4,4],[1,13],[2,12],[3,11],[4,10],[13,1],[12,2],[11,3],[10,4],[13,13],[12,12],[11,11],[10,10]],
+        '3L': [[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]],
+        '2L': [[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]],
+        'STAR': [[7,7]]
+      };
+
+      const BONUS_MAP = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+      for (const [type, coords] of Object.entries(BONUS_LAYOUT)) {
+        for (const [r, c] of coords) {
+          BONUS_MAP[r][c] = type;
+        }
+      }
+
+      const BONUS_TEXT = {
+        '3S': '3S',
+        '2S': '2S',
+        '3L': '3L',
+        '2L': '2L',
+        'STAR': '★'
+      };
+
+      // Stan gry
+      let state = createFreshState('solo', 0, true);
+      let selected = null;       // { source: 'rack', tileId } | { source: 'board', r, c, tileId }
+      let swapMode = false;
+      let swapSelection = new Set();
+      let pendingBlankPlacement = null; // { r, c, tileId, fromSource, fromR, fromC }
+      let pendingConfirmCallback = null;
+      let draggedPayload = null;
+      let toastTimer = null;
+      let audioCtx = null;
+
+      // Elementy DOM
+      const $board = document.getElementById('board');
+      const $rack = document.getElementById('rack');
+      const $rackTitle = document.getElementById('rackTitle');
+      const $rackHint = document.getElementById('rackHint');
+      const $scoreGrid = document.getElementById('scoreGrid');
+      const $turnBadge = document.getElementById('turnBadge');
+      const $previewBox = document.getElementById('previewBox');
+      const $previewBadge = document.getElementById('previewBadge');
+      const $historyList = document.getElementById('historyList');
+      const $historyCount = document.getElementById('historyCount');
+      const $bagCountLabel = document.getElementById('bagCountLabel');
+      const $commitBtn = document.getElementById('commitBtn');
+      const $recallBtn = document.getElementById('recallBtn');
+      const $shuffleBtn = document.getElementById('shuffleBtn');
+      const $swapBtn = document.getElementById('swapBtn');
+      const $passBtn = document.getElementById('passBtn');
+      const $normalActions = document.getElementById('normalActions');
+      const $swapActions = document.getElementById('swapActions');
+      const $swapCount = document.getElementById('swapCount');
+      const $confirmSwapBtn = document.getElementById('confirmSwapBtn');
+      const $cancelSwapBtn = document.getElementById('cancelSwapBtn');
+      const $soundBtn = document.getElementById('soundBtn');
+      const $modeSoloBtn = document.getElementById('modeSoloBtn');
+      const $modeDuoBtn = document.getElementById('modeDuoBtn');
+      const $bagBtn = document.getElementById('bagBtn');
+      const $endGameBtn = document.getElementById('endGameBtn');
+      const $newGameBtn = document.getElementById('newGameBtn');
+      const $toast = document.getElementById('toast');
+
+      const $blankModal = document.getElementById('blankModal');
+      const $blankGrid = document.getElementById('blankGrid');
+      const $bagModal = document.getElementById('bagModal');
+      const $bagGrid = document.getElementById('bagGrid');
+      const $bagModalCount = document.getElementById('bagModalCount');
+      const $confirmModal = document.getElementById('confirmModal');
+      const $confirmTitle = document.getElementById('confirmTitle');
+      const $confirmText = document.getElementById('confirmText');
+      const $summaryModal = document.getElementById('summaryModal');
+      const $summaryTitle = document.getElementById('summaryTitle');
+      const $summarySubtitle = document.getElementById('summarySubtitle');
+      const $summaryStats = document.getElementById('summaryStats');
+
+      // Delikatne dźwięki (Web Audio API)
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration = 0.09, type = 'sine', volume = 0.06, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const start = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      const sound = {
+        place: () => { playTone(380, 0.08, 'triangle', 0.07); playTone(560, 0.06, 'sine', 0.03, 0.015); },
+        pickup: () => playTone(280, 0.06, 'sine', 0.045),
+        shuffle: () => { [310, 360, 420, 340].forEach((f, i) => playTone(f, 0.05, 'triangle', 0.035, i * 0.045)); },
+        commit: () => { [523.25, 659.25, 783.99].forEach((f, i) => playTone(f, 0.28, 'sine', 0.06, i * 0.07)); },
+        bingo: () => { [587.33, 739.99, 880, 1174.66, 1318.5].forEach((f, i) => playTone(f, 0.36, 'sine', 0.065, i * 0.08)); },
+        nudge: () => playTone(180, 0.1, 'triangle', 0.04)
+      };
+
+      // Pomocnicze funkcje
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function buildDeck() {
+        const deck = [];
+        let idCounter = 1;
+        for (const item of TILE_DIST) {
+          for (let i = 0; i < item.count; i++) {
+            deck.push({
+              id: idCounter++,
+              baseLetter: item.letter,
+              displayLetter: item.letter,
+              points: item.points,
+              isBlank: item.letter === ' '
+            });
+          }
+        }
+        return shuffleArray(deck);
+      }
+
+      function drawTiles(bag, rack, max = RACK_SIZE) {
+        while (rack.length < max && bag.length > 0) {
+          rack.push(bag.pop());
+        }
+      }
+
+      function createFreshState(mode = 'solo', highScore = 0, soundEnabled = true) {
+        const bag = buildDeck();
+        const racks = mode === 'solo' ? [[]] : [[], []];
+        drawTiles(bag, racks[0]);
+        if (mode === 'duo') drawTiles(bag, racks[1]);
+
+        return {
+          mode,
+          board: Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null)),
+          pending: [],
+          bag,
+          racks,
+          scores: [0, 0],
+          currentPlayer: 0,
+          turnNumber: 1,
+          consecutivePasses: 0,
+          history: [],
+          highScore,
+          soundEnabled,
+          gameOver: false
+        };
+      }
+
+      function saveState() {
+        try {
+          // Zapisujemy zatwierdzony stan (bez niedokończonych kafelków na planszy — wracają bezpiecznie na stojak)
+          const racksCopy = state.racks.map(r => r.map(t => ({ ...t })));
+          for (const p of state.pending) {
+            const returned = { ...p.tile };
+            if (returned.isBlank) returned.displayLetter = ' ';
+            racksCopy[state.currentPlayer].push(returned);
+          }
+          const payload = {
+            ...state,
+            pending: [],
+            racks: racksCopy
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch {
+          // Ignoruj brak dostępu do localStorage
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (
+            !data ||
+            !Array.isArray(data.board) ||
+            data.board.length !== BOARD_SIZE ||
+            !Array.isArray(data.racks) ||
+            !Array.isArray(data.bag)
+          ) {
+            return false;
+          }
+          state = {
+            ...data,
+            pending: [],
+            mode: data.mode === 'duo' ? 'duo' : 'solo',
+            highScore: Number(data.highScore) || 0,
+            soundEnabled: data.soundEnabled !== false,
+            gameOver: Boolean(data.gameOver),
+            consecutivePasses: Number(data.consecutivePasses) || 0,
+            turnNumber: Number(data.turnNumber) || 1,
+            currentPlayer: data.currentPlayer === 1 && data.mode === 'duo' ? 1 : 0,
+            scores: Array.isArray(data.scores) ? data.scores : [0, 0],
+            history: Array.isArray(data.history) ? data.history : []
+          };
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function showToast(message) {
+        $toast.textContent = message;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $toast.classList.remove('show'), 2500);
+      }
+
+      function spawnScoreFloat(text) {
+        const el = document.createElement('div');
+        el.className = 'score-float';
+        el.textContent = text;
+        document.body.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+      }
+
+      function getCurrentRack() {
+        return state.racks[state.currentPlayer];
+      }
+
+      function getCellTile(r, c) {
+        const p = state.pending.find(item => item.r === r && item.c === c);
+        if (p) return { ...p.tile, isPending: true };
+        if (state.board[r][c]) return { ...state.board[r][c], isPending: false };
+        return null;
+      }
+
+      function hasCommittedTiles() {
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if (state.board[r][c]) return true;
+          }
+        }
+        return false;
+      }
+
+      // Sprawdzanie poprawności ruchu i liczenie punktów
+      function extractWord(r, c, dr, dc) {
+        let sr = r;
+        let sc = c;
+        while (
+          sr - dr >= 0 && sr - dr < BOARD_SIZE &&
+          sc - dc >= 0 && sc - dc < BOARD_SIZE &&
+          getCellTile(sr - dr, sc - dc)
+        ) {
+          sr -= dr;
+          sc -= dc;
+        }
+        const cells = [];
+        let cr = sr;
+        let cc = sc;
+        while (cr >= 0 && cr < BOARD_SIZE && cc >= 0 && cc < BOARD_SIZE) {
+          const tile = getCellTile(cr, cc);
+          if (!tile) break;
+          cells.push({ r: cr, c: cc, tile });
+          cr += dr;
+          cc += dc;
+        }
+        if (cells.length < 2) return null;
+        return {
+          key: `${dr},${dc}:${sr},${sc}`,
+          text: cells.map(x => x.tile.displayLetter).join(''),
+          cells
+        };
+      }
+
+      function evaluateMove() {
+        const pending = state.pending;
+        const firstMove = !hasCommittedTiles();
+
+        if (pending.length === 0) {
+          return {
+            valid: false,
+            reason: firstMove
+              ? 'Ułóż pierwsze słowo przez środek ★ (min. 2 litery).'
+              : 'Połóż płytki na planszy, łącząc je z istniejącym słowem.'
+          };
+        }
+
+        const rows = [...new Set(pending.map(p => p.r))];
+        const cols = [...new Set(pending.map(p => p.c))];
+
+        if (rows.length > 1 && cols.length > 1) {
+          return { valid: false, reason: 'Wszystkie płytki muszą leżeć w jednej linii (poziomo lub pionowo).' };
+        }
+
+        if (pending.length > 1) {
+          const isHoriz = rows.length === 1;
+          if (isHoriz) {
+            const r = rows[0];
+            const minC = Math.min(...cols);
+            const maxC = Math.max(...cols);
+            for (let c = minC; c <= maxC; c++) {
+              if (!getCellTile(r, c)) {
+                return { valid: false, reason: 'Między płytkami w jednym słowie nie może być przerw.' };
+              }
+            }
+          } else {
+            const c = cols[0];
+            const minR = Math.min(...rows);
+            const maxR = Math.max(...rows);
+            for (let r = minR; r <= maxR; r++) {
+              if (!getCellTile(r, c)) {
+                return { valid: false, reason: 'Między płytkami w jednym słowie nie może być przerw.' };
+              }
+            }
+          }
+        }
+
+        if (firstMove) {
+          const coversCenter = pending.some(p => p.r === 7 && p.c === 7);
+          if (!coversCenter) {
+            return { valid: false, reason: 'Pierwsze słowo musi przechodzić przez środkową gwiazdkę ★.' };
+          }
+          if (pending.length < 2) {
+            return { valid: false, reason: 'Pierwsze słowo musi składać się z co najmniej 2 liter.' };
+          }
+        } else {
+          const connected = pending.some(({ r, c }) => {
+            const neighbors = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+            return neighbors.some(([nr, nc]) =>
+              nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && state.board[nr][nc] !== null
+            );
+          });
+          if (!connected) {
+            return { valid: false, reason: 'Nowe słowo musi stykać się z istniejącymi płytkami.' };
+          }
+        }
+
+        const wordMap = new Map();
+        const addWord = (w) => {
+          if (w && !wordMap.has(w.key)) wordMap.set(w.key, w);
+        };
+
+        if (pending.length === 1) {
+          const p = pending[0];
+          addWord(extractWord(p.r, p.c, 0, 1));
+          addWord(extractWord(p.r, p.c, 1, 0));
+        } else {
+          const isHoriz = rows.length === 1;
+          const mainDr = isHoriz ? 0 : 1;
+          const mainDc = isHoriz ? 1 : 0;
+          const crossDr = isHoriz ? 1 : 0;
+          const crossDc = isHoriz ? 0 : 1;
+
+          addWord(extractWord(pending[0].r, pending[0].c, mainDr, mainDc));
+          for (const p of pending) {
+            addWord(extractWord(p.r, p.c, crossDr, crossDc));
+          }
+        }
+
+        if (wordMap.size === 0) {
+          return { valid: false, reason: 'Słowo musi mieć co najmniej 2 litery.' };
+        }
+
+        let totalScore = 0;
+        const scoredWords = [];
+        for (const w of wordMap.values()) {
+          let wordSum = 0;
+          let wordMult = 1;
+          for (const cell of w.cells) {
+            let letterVal = cell.tile.isBlank ? 0 : cell.tile.points;
+            if (cell.tile.isPending) {
+              const bonus = BONUS_MAP[cell.r][cell.c];
+              if (bonus === '2L') letterVal *= 2;
+              else if (bonus === '3L') letterVal *= 3;
+              else if (bonus === '2S' || bonus === 'STAR') wordMult *= 2;
+              else if (bonus === '3S') wordMult *= 3;
+            }
+            wordSum += letterVal;
+          }
+          const score = wordSum * wordMult;
+          totalScore += score;
+          scoredWords.push({ text: w.text, score });
+        }
+
+        const bingo = pending.length === RACK_SIZE;
+        if (bingo) totalScore += 50;
+
+        return {
+          valid: true,
+          totalScore,
+          bingo,
+          words: scoredWords
+        };
+      }
+
+      // Renderowanie
+      function createTileElement(tile, options = {}) {
+        const el = document.createElement('div');
+        el.className = 'tile';
+        if (options.committed) el.classList.add('committed');
+        if (options.pending) el.classList.add('pending');
+        if (options.selected) el.classList.add('selected');
+        if (options.swapPicked) el.classList.add('swap-picked');
+        if (tile.isBlank) {
+          el.classList.add('is-blank');
+          if (tile.displayLetter === ' ') el.classList.add('blank-empty');
+        }
+
+        const letterSpan = document.createElement('span');
+        letterSpan.className = 'tile-letter';
+        letterSpan.textContent = tile.displayLetter === ' ' ? '✦' : tile.displayLetter;
+        el.appendChild(letterSpan);
+
+        const ptsSpan = document.createElement('span');
+        ptsSpan.className = 'tile-pts';
+        ptsSpan.textContent = tile.isBlank ? '0' : tile.points;
+        el.appendChild(ptsSpan);
+
+        if (tile.isBlank && tile.displayLetter === ' ') {
+          el.title = 'Pusta płytka (joker) — wybierz literę przy układaniu';
+        } else if (tile.isBlank) {
+          el.title = `Pusta płytka jako "${tile.displayLetter}" (0 pkt)`;
+        }
+
+        return el;
+      }
+
+      function renderBoard() {
+        $board.innerHTML = '';
+        const hasSelection = Boolean(selected) && !swapMode && !state.gameOver;
+
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            cell.setAttribute('role', 'gridcell');
+
+            if ((r + c) % 2 === 1) cell.classList.add('alt');
+            const bonus = BONUS_MAP[r][c];
+            if (bonus) cell.classList.add(`b-${bonus.toLowerCase()}`);
+
+            const tileInfo = getCellTile(r, c);
+            if (tileInfo) {
+              cell.classList.add('occupied');
+              const isSelected = selected && selected.source === 'board' && selected.r === r && selected.c === c;
+              const tileEl = createTileElement(tileInfo, {
+                committed: !tileInfo.isPending,
+                pending: tileInfo.isPending,
+                selected: isSelected
+              });
+
+              if (tileInfo.isPending && !state.gameOver) {
+                tileEl.draggable = true;
+                tileEl.addEventListener('dragstart', (e) => {
+                  draggedPayload = { source: 'board', r, c, tileId: tileInfo.id };
+                  e.dataTransfer.setData('text/plain', String(tileInfo.id));
+                  e.dataTransfer.effectAllowed = 'move';
+                });
+                tileEl.addEventListener('dragend', () => {
+                  draggedPayload = null;
+                  clearDropHighlights();
+                });
+                tileEl.addEventListener('contextmenu', (e) => {
+                  e.preventDefault();
+                  returnPendingToRack(r, c);
+                });
+              }
+
+              cell.appendChild(tileEl);
+            } else {
+              if (hasSelection) cell.classList.add('can-place');
+              if (bonus) {
+                const lbl = document.createElement('span');
+                lbl.className = 'bonus-label';
+                lbl.textContent = BONUS_TEXT[bonus];
+                cell.appendChild(lbl);
+              }
+            }
+
+            cell.addEventListener('click', () => onCellClick(r, c));
+            cell.addEventListener('dragover', (e) => {
+              if (state.gameOver || swapMode || getCellTile(r, c)) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              cell.classList.add('drop-hover');
+            });
+            cell.addEventListener('dragleave', () => cell.classList.remove('drop-hover'));
+            cell.addEventListener('drop', (e) => {
+              e.preventDefault();
+              cell.classList.remove('drop-hover');
+              if (state.gameOver || swapMode || !draggedPayload) return;
+              if (getCellTile(r, c)) return;
+              placeFromPayload(draggedPayload, r, c);
+              draggedPayload = null;
+            });
+
+            $board.appendChild(cell);
+          }
+        }
+      }
+
+      function renderRack() {
+        $rack.innerHTML = '';
+        const rack = getCurrentRack();
+
+        if (state.mode === 'duo') {
+          $rackTitle.textContent = `Stojak — Gracz ${state.currentPlayer + 1}`;
+        } else {
+          $rackTitle.textContent = 'Twój stojak';
+        }
+
+        if (swapMode) {
+          $rackHint.textContent = 'Klikaj płytki, które chcesz wymienić';
+        } else if (selected && selected.source === 'rack') {
+          $rackHint.textContent = 'Kliknij puste pole na planszy';
+        } else if (selected && selected.source === 'board') {
+          $rackHint.textContent = 'Kliknij nowe pole lub ponownie płytkę, aby ją cofnąć';
+        } else {
+          $rackHint.textContent = 'Kliknij płytkę lub przeciągnij na planszę';
+        }
+
+        if (rack.length === 0) {
+          const note = document.createElement('div');
+          note.className = 'rack-empty-note';
+          note.textContent = state.pending.length > 0
+            ? 'Wszystkie płytki są teraz na planszy.'
+            : 'Brak płytek na stojaku.';
+          $rack.appendChild(note);
+          return;
+        }
+
+        rack.forEach((tile, idx) => {
+          const isSelected = selected && selected.source === 'rack' && selected.tileId === tile.id;
+          const isSwapPicked = swapMode && swapSelection.has(tile.id);
+          const tileEl = createTileElement(tile, {
+            selected: isSelected,
+            swapPicked: isSwapPicked
+          });
+          tileEl.dataset.idx = idx;
+
+          if (!state.gameOver && !swapMode) {
+            tileEl.draggable = true;
+            tileEl.addEventListener('dragstart', (e) => {
+              draggedPayload = { source: 'rack', tileId: tile.id };
+              e.dataTransfer.setData('text/plain', String(tile.id));
+              e.dataTransfer.effectAllowed = 'move';
+            });
+            tileEl.addEventListener('dragend', () => {
+              draggedPayload = null;
+              clearDropHighlights();
+            });
+          }
+
+          tileEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onRackTileClick(tile.id);
+          });
+
+          // Zmiana kolejności płytek na stojaku przez przeciąganie
+          tileEl.addEventListener('dragover', (e) => {
+            if (!draggedPayload || swapMode) return;
+            e.preventDefault();
+          });
+          tileEl.addEventListener('drop', (e) => {
+            if (!draggedPayload || swapMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (draggedPayload.source === 'rack') {
+              reorderRack(draggedPayload.tileId, tile.id);
+            } else if (draggedPayload.source === 'board') {
+              returnPendingToRack(draggedPayload.r, draggedPayload.c);
+            }
+            draggedPayload = null;
+          });
+
+          $rack.appendChild(tileEl);
+        });
+      }
+
+      function renderSidebar() {
+        $bagCountLabel.textContent = state.bag.length;
+        $turnBadge.textContent = `Tura ${state.turnNumber}`;
+
+        $modeSoloBtn.classList.toggle('active', state.mode === 'solo');
+        $modeDuoBtn.classList.toggle('active', state.mode === 'duo');
+        $soundBtn.textContent = state.soundEnabled ? 'Dźwięk: Wł.' : 'Dźwięk: Wył.';
+        $soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+
+        $passBtn.style.display = state.mode === 'duo' ? 'inline-flex' : 'none';
+
+        // Karty punktów
+        $scoreGrid.innerHTML = '';
+        if (state.mode === 'solo') {
+          $scoreGrid.innerHTML = `
+            <div class="score-box active-turn">
+              <div class="score-label"><span class="turn-dot"></span>Twój wynik</div>
+              <div class="score-val">${state.scores[0]}</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Rekord</div>
+              <div class="score-val">${state.highScore}</div>
+            </div>
+          `;
+        } else {
+          for (let p = 0; p < 2; p++) {
+            const active = state.currentPlayer === p && !state.gameOver;
+            const box = document.createElement('div');
+            box.className = 'score-box' + (active ? ' active-turn' : '');
+            box.innerHTML = `
+              <div class="score-label">${active ? '<span class="turn-dot"></span>' : ''}Gracz ${p + 1}</div>
+              <div class="score-val">${state.scores[p]}</div>
+            `;
+            $scoreGrid.appendChild(box);
+          }
+        }
+
+        // Podgląd ruchu
+        const evalResult = evaluateMove();
+        $previewBox.className = 'preview-box ' + (evalResult.valid ? 'valid' : 'invalid');
+        if (evalResult.valid) {
+          $previewBadge.textContent = evalResult.bingo ? 'Premia +50!' : 'Gotowe';
+          $previewBadge.style.color = 'var(--mint-bright)';
+          $previewBox.innerHTML = '';
+
+          const total = document.createElement('div');
+          total.className = 'preview-total';
+          total.innerHTML = `<span>Do zdobycia</span><span>+${evalResult.totalScore} pkt</span>`;
+          $previewBox.appendChild(total);
+
+          const wordsWrap = document.createElement('div');
+          wordsWrap.className = 'preview-words';
+          for (const w of evalResult.words) {
+            const chip = document.createElement('span');
+            chip.className = 'word-chip';
+            chip.textContent = `${w.text} (${w.score})`;
+            wordsWrap.appendChild(chip);
+          }
+          if (evalResult.bingo) {
+            const chip = document.createElement('span');
+            chip.className = 'word-chip';
+            chip.textContent = '7 płytek (+50)';
+            wordsWrap.appendChild(chip);
+          }
+          $previewBox.appendChild(wordsWrap);
+        } else {
+          $previewBadge.textContent = '';
+          $previewBox.textContent = state.gameOver ? 'Partia zakończona.' : evalResult.reason;
+        }
+
+        // Przyciski
+        $normalActions.style.display = swapMode ? 'none' : 'flex';
+        $swapActions.style.display = swapMode ? 'flex' : 'none';
+        $swapCount.textContent = swapSelection.size;
+        $confirmSwapBtn.disabled = swapSelection.size === 0 || swapSelection.size > state.bag.length;
+
+        $recallBtn.disabled = state.pending.length === 0 || state.gameOver;
+        $commitBtn.disabled = !evalResult.valid || state.gameOver;
+        $shuffleBtn.disabled = getCurrentRack().length < 2 || state.gameOver;
+        $swapBtn.disabled = state.bag.length === 0 || state.gameOver;
+        $passBtn.disabled = state.gameOver;
+
+        // Historia
+        $historyCount.textContent = state.history.filter(h => h.type === 'word').length;
+        $historyList.innerHTML = '';
+        if (state.history.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'history-empty';
+          empty.textContent = 'Twoje ułożone słowa pojawią się tutaj.';
+          $historyList.appendChild(empty);
+        } else {
+          const recent = [...state.history].reverse();
+          for (const entry of recent) {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+
+            const left = document.createElement('div');
+            const wEl = document.createElement('div');
+            wEl.className = 'history-words';
+            wEl.textContent = entry.label;
+            const meta = document.createElement('span');
+            meta.className = 'history-meta';
+            meta.textContent = state.mode === 'duo'
+              ? `Tura ${entry.turn} • Gracz ${entry.player + 1}`
+              : `Tura ${entry.turn}`;
+            left.appendChild(wEl);
+            left.appendChild(meta);
+
+            const pts = document.createElement('span');
+            pts.className = 'history-pts';
+            pts.textContent = entry.type === 'word' ? `+${entry.score}` : '—';
+
+            item.appendChild(left);
+            item.appendChild(pts);
+            $historyList.appendChild(item);
+          }
+        }
+      }
+
+      function renderAll() {
+        renderBoard();
+        renderRack();
+        renderSidebar();
+      }
+
+      function clearDropHighlights() {
+        document.querySelectorAll('.drop-hover').forEach(el => el.classList.remove('drop-hover'));
+      }
+
+      // Interakcje użytkownika
+      function onRackTileClick(tileId) {
+        if (state.gameOver) return;
+        ensureAudio();
+
+        if (swapMode) {
+          if (swapSelection.has(tileId)) {
+            swapSelection.delete(tileId);
+          } else {
+            if (swapSelection.size >= state.bag.length) {
+              sound.nudge();
+              showToast(`W worku zostało tylko ${state.bag.length} płytek.`);
+              return;
+            }
+            swapSelection.add(tileId);
+          }
+          sound.pickup();
+          renderRack();
+          renderSidebar();
+          return;
+        }
+
+        if (selected && selected.source === 'rack' && selected.tileId === tileId) {
+          selected = null;
+          sound.pickup();
+        } else {
+          selected = { source: 'rack', tileId };
+          sound.pickup();
+        }
+        renderBoard();
+        renderRack();
+      }
+
+      function onCellClick(r, c) {
+        if (state.gameOver || swapMode) return;
+        ensureAudio();
+
+        const tileInfo = getCellTile(r, c);
+        if (tileInfo) {
+          if (!tileInfo.isPending) return;
+          // Kliknięcie zaznaczonej już świeżej płytki zwraca ją na stojak
+          if (selected && selected.source === 'board' && selected.r === r && selected.c === c) {
+            returnPendingToRack(r, c);
+          } else {
+            selected = { source: 'board', r, c, tileId: tileInfo.id };
+            sound.pickup();
+            renderBoard();
+            renderRack();
+          }
+          return;
+        }
+
+        if (selected) {
+          placeFromPayload(selected, r, c);
+        }
+      }
+
+      function placeFromPayload(payload, r, c) {
+        if (payload.source === 'rack') {
+          const rack = getCurrentRack();
+          const idx = rack.findIndex(t => t.id === payload.tileId);
+          if (idx === -1) return;
+          const tile = rack[idx];
+
+          if (tile.isBlank && tile.displayLetter === ' ') {
+            openBlankModal({ r, c, tileId: tile.id, fromSource: 'rack' });
+            return;
+          }
+
+          rack.splice(idx, 1);
+          state.pending.push({ r, c, tile });
+          selected = null;
+          sound.place();
+          renderAll();
+        } else if (payload.source === 'board') {
+          const pIdx = state.pending.findIndex(p => p.r === payload.r && p.c === payload.c);
+          if (pIdx === -1) return;
+          state.pending[pIdx].r = r;
+          state.pending[pIdx].c = c;
+          selected = null;
+          sound.place();
+          renderAll();
+        }
+      }
+
+      function returnPendingToRack(r, c) {
+        const pIdx = state.pending.findIndex(p => p.r === r && p.c === c);
+        if (pIdx === -1) return;
+        const [removed] = state.pending.splice(pIdx, 1);
+        const tile = { ...removed.tile };
+        if (tile.isBlank) tile.displayLetter = ' ';
+        getCurrentRack().push(tile);
+        selected = null;
+        sound.pickup();
+        renderAll();
+      }
+
+      function recallAllPending() {
+        if (state.pending.length === 0) return;
+        const rack = getCurrentRack();
+        for (const p of state.pending) {
+          const tile = { ...p.tile };
+          if (tile.isBlank) tile.displayLetter = ' ';
+          rack.push(tile);
+        }
+        state.pending = [];
+        selected = null;
+        sound.pickup();
+        renderAll();
+      }
+
+      function reorderRack(draggedId, targetId) {
+        if (draggedId === targetId) return;
+        const rack = getCurrentRack();
+        const fromIdx = rack.findIndex(t => t.id === draggedId);
+        const toIdx = rack.findIndex(t => t.id === targetId);
+        if (fromIdx === -1 || toIdx === -1) return;
+        const [moved] = rack.splice(fromIdx, 1);
+        rack.splice(toIdx, 0, moved);
+        sound.pickup();
+        renderRack();
+      }
+
+      function shuffleRack() {
+        const rack = getCurrentRack();
+        if (rack.length < 2) return;
+        shuffleArray(rack);
+        selected = null;
+        sound.shuffle();
+        $rack.classList.remove('shuffling');
+        renderRack();
+        void $rack.offsetWidth;
+        $rack.classList.add('shuffling');
+        setTimeout(() => $rack.classList.remove('shuffling'), 360);
+      }
+
+      // Blank modal
+      function buildBlankGrid() {
+        $blankGrid.innerHTML = '';
+        for (const letter of POLISH_LETTERS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'blank-choice';
+          btn.textContent = letter;
+          btn.addEventListener('click', () => chooseBlankLetter(letter));
+          $blankGrid.appendChild(btn);
+        }
+      }
+
+      function openBlankModal(info) {
+        pendingBlankPlacement = info;
+        $blankModal.classList.add('open');
+      }
+
+      function closeBlankModal() {
+        pendingBlankPlacement = null;
+        $blankModal.classList.remove('open');
+      }
+
+      function chooseBlankLetter(letter) {
+        if (!pendingBlankPlacement) return;
+        const { r, c, tileId } = pendingBlankPlacement;
+        const rack = getCurrentRack();
+        const idx = rack.findIndex(t => t.id === tileId);
+        if (idx !== -1) {
+          const [tile] = rack.splice(idx, 1);
+          tile.displayLetter = letter;
+          state.pending.push({ r, c, tile });
+          selected = null;
+          sound.place();
+        }
+        closeBlankModal();
+        renderAll();
+      }
+
+      // Zatwierdzanie słowa
+      function commitMove() {
+        if (state.gameOver) return;
+        const result = evaluateMove();
+        if (!result.valid) {
+          sound.nudge();
+          showToast(result.reason);
+          return;
+        }
+
+        for (const p of state.pending) {
+          state.board[p.r][p.c] = { ...p.tile };
+        }
+        state.pending = [];
+        selected = null;
+        state.consecutivePasses = 0;
+
+        const player = state.currentPlayer;
+        state.scores[player] += result.totalScore;
+
+        if (state.mode === 'solo' && state.scores[0] > state.highScore) {
+          state.highScore = state.scores[0];
+        }
+
+        const label = result.words.map(w => w.text).join(', ') + (result.bingo ? ' ★' : '');
+        state.history.push({
+          type: 'word',
+          turn: state.turnNumber,
+          player,
+          label,
+          words: result.words,
+          score: result.totalScore
+        });
+
+        drawTiles(state.bag, state.racks[player]);
+
+        if (result.bingo) {
+          sound.bingo();
+          spawnScoreFloat(`+${result.totalScore} pkt! BINGO!`);
+          showToast(`Wszystkie 7 płytek! Premia +50 pkt.`);
+        } else {
+          sound.commit();
+          spawnScoreFloat(`+${result.totalScore} pkt`);
+        }
+
+        // Czy koniec gry (puste pudełko + pusty stojak)?
+        if (state.bag.length === 0 && state.racks[player].length === 0) {
+          finishGame(true, player);
+          return;
+        }
+
+        state.turnNumber += 1;
+        if (state.mode === 'duo') {
+          state.currentPlayer = state.currentPlayer === 0 ? 1 : 0;
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      // Wymiana płytek
+      function enterSwapMode() {
+        if (state.bag.length === 0) {
+          showToast('Worek jest już pusty — nie można wymienić płytek.');
+          return;
+        }
+        if (state.pending.length > 0) recallAllPending();
+        swapMode = true;
+        swapSelection.clear();
+        selected = null;
+        renderAll();
+      }
+
+      function exitSwapMode() {
+        swapMode = false;
+        swapSelection.clear();
+        renderAll();
+      }
+
+      function confirmSwap() {
+        if (swapSelection.size === 0 || swapSelection.size > state.bag.length) return;
+        const rack = getCurrentRack();
+        const returned = [];
+        for (let i = rack.length - 1; i >= 0; i--) {
+          if (swapSelection.has(rack[i].id)) {
+            const [t] = rack.splice(i, 1);
+            if (t.isBlank) t.displayLetter = ' ';
+            returned.push(t);
+          }
+        }
+        // Dobieramy nowe przed wrzuceniem starych, żeby nie wróciły od razu
+        drawTiles(state.bag, rack, RACK_SIZE);
+        state.bag.push(...returned);
+        shuffleArray(state.bag);
+
+        state.history.push({
+          type: 'swap',
+          turn: state.turnNumber,
+          player: state.currentPlayer,
+          label: `Wymiana (${returned.length} szt.)`,
+          score: 0
+        });
+
+        state.consecutivePasses = 0;
+        state.turnNumber += 1;
+        if (state.mode === 'duo') {
+          state.currentPlayer = state.currentPlayer === 0 ? 1 : 0;
+        }
+
+        swapMode = false;
+        swapSelection.clear();
+        sound.shuffle();
+        showToast(`Wymieniono ${returned.length} płytek.`);
+        saveState();
+        renderAll();
+      }
+
+      // Pas (w trybie 2 graczy)
+      function passTurn() {
+        if (state.mode !== 'duo' || state.gameOver) return;
+        if (state.pending.length > 0) recallAllPending();
+        state.history.push({
+          type: 'pass',
+          turn: state.turnNumber,
+          player: state.currentPlayer,
+          label: 'Pas',
+          score: 0
+        });
+        state.consecutivePasses += 1;
+        sound.pickup();
+        if (state.consecutivePasses >= 4) {
+          finishGame(false, null);
+          return;
+        }
+        state.turnNumber += 1;
+        state.currentPlayer = state.currentPlayer === 0 ? 1 : 0;
+        showToast(`Tura przekazana — Gracz ${state.currentPlayer + 1}.`);
+        saveState();
+        renderAll();
+      }
+
+      // Koniec gry
+      function finishGame(emptiedRack, finisherIdx) {
+        if (state.pending.length > 0) recallAllPending();
+        state.gameOver = true;
+        selected = null;
+        swapMode = false;
+
+        if (state.mode === 'duo') {
+          const rackPoints = state.racks.map(rack => rack.reduce((sum, t) => sum + (t.isBlank ? 0 : t.points), 0));
+          if (emptiedRack && finisherIdx !== null) {
+            const other = finisherIdx === 0 ? 1 : 0;
+            state.scores[finisherIdx] += rackPoints[other];
+            state.scores[other] = Math.max(0, state.scores[other] - rackPoints[other]);
+          } else {
+            state.scores[0] = Math.max(0, state.scores[0] - rackPoints[0]);
+            state.scores[1] = Math.max(0, state.scores[1] - rackPoints[1]);
+          }
+        } else {
+          if (state.scores[0] > state.highScore) state.highScore = state.scores[0];
+        }
+
+        saveState();
+        renderAll();
+        openSummaryModal(emptiedRack);
+      }
+
+      function openSummaryModal(emptiedRack = false) {
+        const wordEntries = state.history.filter(h => h.type === 'word');
+        const bestEntry = wordEntries.reduce((best, cur) => (!best || cur.score > best.score ? cur : best), null);
+        const placedCount = state.board.flat().filter(Boolean).length;
+
+        if (state.mode === 'solo') {
+          $summaryTitle.textContent = emptiedRack ? 'Wykorzystałeś wszystkie 84 płytki!' : 'Spokojna partia zakończona';
+          $summarySubtitle.textContent = state.scores[0] >= state.highScore && state.scores[0] > 0
+            ? 'Świetny wynik — ustanowiłeś swój rekord!'
+            : 'Dzięki za relaksującą rozgrywkę.';
+          $summaryStats.innerHTML = `
+            <div class="summary-stat"><span>Wynik końcowy</span><strong>${state.scores[0]} pkt</strong></div>
+            <div class="summary-stat"><span>Twój rekord</span><strong>${state.highScore} pkt</strong></div>
+            <div class="summary-stat"><span>Ułożone płytki</span><strong>${placedCount} / 84</strong></div>
+            <div class="summary-stat"><span>Najlepszy ruch</span><strong>${bestEntry ? `${bestEntry.score} pkt` : '—'}</strong></div>
+          `;
+        } else {
+          let title = 'Remis!';
+          if (state.scores[0] > state.scores[1]) title = 'Wygrywa Gracz 1!';
+          else if (state.scores[1] > state.scores[0]) title = 'Wygrywa Gracz 2!';
+          $summaryTitle.textContent = title;
+          $summarySubtitle.textContent = emptiedRack
+            ? 'Jeden z graczy wyłożył wszystkie płytki.'
+            : 'Partia zakończona z podsumowaniem punktów.';
+          $summaryStats.innerHTML = `
+            <div class="summary-stat"><span>Gracz 1</span><strong>${state.scores[0]} pkt</strong></div>
+            <div class="summary-stat"><span>Gracz 2</span><strong>${state.scores[1]} pkt</strong></div>
+            <div class="summary-stat"><span>Ułożone słowa</span><strong>${wordEntries.length}</strong></div>
+            <div class="summary-stat"><span>Najlepszy ruch</span><strong>${bestEntry ? `${bestEntry.score} pkt` : '—'}</strong></div>
+          `;
+        }
+
+        $summaryModal.classList.add('open');
+      }
+
+      // Modal worka
+      function openBagModal() {
+        const counts = new Map();
+        for (const t of state.bag) {
+          counts.set(t.baseLetter, (counts.get(t.baseLetter) || 0) + 1);
+        }
+        $bagModalCount.textContent = state.bag.length;
+        $bagGrid.innerHTML = '';
+
+        for (const item of TILE_DIST) {
+          const left = counts.get(item.letter) || 0;
+          const div = document.createElement('div');
+          div.className = 'bag-item' + (left === 0 ? ' empty' : '');
+
+          const leftWrap = document.createElement('div');
+          const ltr = document.createElement('span');
+          ltr.className = 'bag-letter';
+          ltr.textContent = item.letter === ' ' ? 'Pusta' : item.letter;
+          const sub = document.createElement('span');
+          sub.className = 'bag-sub';
+          sub.textContent = `${item.points} pkt`;
+          leftWrap.appendChild(ltr);
+          leftWrap.appendChild(sub);
+
+          const cnt = document.createElement('span');
+          cnt.className = 'bag-count';
+          cnt.textContent = `${left}/${item.count}`;
+
+          div.appendChild(leftWrap);
+          div.appendChild(cnt);
+          $bagGrid.appendChild(div);
+        }
+        $bagModal.classList.add('open');
+      }
+
+      // Potwierdzenie nowej gry / zmiany trybu
+      function askConfirm(title, text, okLabel, onConfirm) {
+        $confirmTitle.textContent = title;
+        $confirmText.textContent = text;
+        document.getElementById('confirmOkBtn').textContent = okLabel;
+        pendingConfirmCallback = onConfirm;
+        $confirmModal.classList.add('open');
+      }
+
+      function startNewGame(targetMode = state.mode) {
+        state = createFreshState(targetMode, state.highScore, state.soundEnabled);
+        selected = null;
+        swapMode = false;
+        swapSelection.clear();
+        saveState();
+        renderAll();
+        showToast(targetMode === 'solo' ? 'Nowa partia Solo Zen — miłego układania!' : 'Nowa partia dla 2 graczy!');
+      }
+
+      function requestModeSwitch(targetMode) {
+        if (state.mode === targetMode) return;
+        const inProgress = hasCommittedTiles() || state.pending.length > 0;
+        if (!inProgress || state.gameOver) {
+          startNewGame(targetMode);
+          return;
+        }
+        askConfirm(
+          `Zmienić tryb na ${targetMode === 'solo' ? 'Solo Zen' : '2 Graczy'}?`,
+          'Zmiana trybu rozpocznie nową partię ze świeżym zestawem 84 płytek.',
+          'Zmień tryb',
+          () => startNewGame(targetMode)
+        );
+      }
+
+      // Zdarzenia globalne
+      $rack.addEventListener('dragover', (e) => {
+        if (!draggedPayload || draggedPayload.source !== 'board') return;
+        e.preventDefault();
+        $rack.classList.add('drop-hover');
+      });
+      $rack.addEventListener('dragleave', () => $rack.classList.remove('drop-hover'));
+      $rack.addEventListener('drop', (e) => {
+        e.preventDefault();
+        $rack.classList.remove('drop-hover');
+        if (draggedPayload && draggedPayload.source === 'board') {
+          returnPendingToRack(draggedPayload.r, draggedPayload.c);
+        }
+        draggedPayload = null;
+      });
+
+      $commitBtn.addEventListener('click', commitMove);
+      $recallBtn.addEventListener('click', recallAllPending);
+      $shuffleBtn.addEventListener('click', shuffleRack);
+      $swapBtn.addEventListener('click', enterSwapMode);
+      $cancelSwapBtn.addEventListener('click', exitSwapMode);
+      $confirmSwapBtn.addEventListener('click', confirmSwap);
+      $passBtn.addEventListener('click', passTurn);
+
+      $soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) sound.pickup();
+        saveState();
+        renderSidebar();
+      });
+
+      $modeSoloBtn.addEventListener('click', () => requestModeSwitch('solo'));
+      $modeDuoBtn.addEventListener('click', () => requestModeSwitch('duo'));
+
+      $bagBtn.addEventListener('click', openBagModal);
+      document.getElementById('bagCloseBtn').addEventListener('click', () => $bagModal.classList.remove('open'));
+      document.getElementById('blankCancelBtn').addEventListener('click', closeBlankModal);
+
+      $newGameBtn.addEventListener('click', () => {
+        const inProgress = hasCommittedTiles() || state.pending.length > 0;
+        if (!inProgress || state.gameOver) {
+          startNewGame(state.mode);
+          return;
+        }
+        askConfirm(
+          'Rozpocząć nową grę?',
+          'Obecna plansza zostanie wyczyszczona i rozdamy nowy zestaw 84 płytek.',
+          'Nowa gra',
+          () => startNewGame(state.mode)
+        );
+      });
+
+      $endGameBtn.addEventListener('click', () => {
+        if (state.gameOver) {
+          openSummaryModal(false);
+          return;
+        }
+        askConfirm(
+          'Zakończyć obecną partię?',
+          'Wyświetlimy podsumowanie punktów i najlepszego ruchu.',
+          'Zakończ partię',
+          () => finishGame(false, null)
+        );
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        pendingConfirmCallback = null;
+        $confirmModal.classList.remove('open');
+      });
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const cb = pendingConfirmCallback;
+        pendingConfirmCallback = null;
+        $confirmModal.classList.remove('open');
+        if (cb) cb();
+      });
+
+      document.getElementById('summaryCloseBtn').addEventListener('click', () => $summaryModal.classList.remove('open'));
+      document.getElementById('summaryNewBtn').addEventListener('click', () => {
+        $summaryModal.classList.remove('open');
+        startNewGame(state.mode);
+      });
+
+      // Zamykanie modali kliknięciem w tło
+      [$blankModal, $bagModal, $confirmModal, $summaryModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target !== modal) return;
+          if (modal === $blankModal) closeBlankModal();
+          else modal.classList.remove('open');
+        });
+      });
+
+      // Skróty klawiszowe
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if ($blankModal.classList.contains('open')) closeBlankModal();
+          else if ($bagModal.classList.contains('open')) $bagModal.classList.remove('open');
+          else if ($confirmModal.classList.contains('open')) $confirmModal.classList.remove('open');
+          else if ($summaryModal.classList.contains('open')) $summaryModal.classList.remove('open');
+          else if (swapMode) exitSwapMode();
+          else if (selected) { selected = null; renderBoard(); renderRack(); }
+        } else if (e.key === 'Enter' && !swapMode && !state.gameOver) {
+          const anyModalOpen = [$blankModal, $bagModal, $confirmModal, $summaryModal].some(m => m.classList.contains('open'));
+          if (!anyModalOpen && evaluateMove().valid) {
+            commitMove();
+          }
+        }
+      });
+
+      // Start
+      buildBlankGrid();
+      const loaded = loadState();
+      if (!loaded) saveState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
